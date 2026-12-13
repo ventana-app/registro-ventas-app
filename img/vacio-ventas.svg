@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" role="img" aria-label="Sin ventas todavía">
+  <ellipse cx="80" cy="98" rx="62" ry="7" fill="#D8CFB0" opacity=".6"/>
+  <rect x="34" y="38" width="92" height="54" rx="8" fill="#FFFDF6" stroke="#3F5A3E" stroke-width="3"/>
+  <rect x="44" y="48" width="72" height="16" rx="3" fill="#E8F0DC" stroke="#3F5A3E" stroke-width="2"/>
+  <text x="110" y="61" text-anchor="end" font-family="monospace" font-size="12" font-weight="700" fill="#3F5A3E">$0.00</text>
+  <g fill="#3F5A3E"><rect x="44" y="72" width="14" height="10" rx="2"/><rect x="63" y="72" width="14" height="10" rx="2"/><rect x="82" y="72" width="14" height="10" rx="2"/></g>
+  <rect x="101" y="72" width="15" height="10" rx="2" fill="#C4703F"/>
+  <path d="M46 38l6-16h56l6 16" fill="none" stroke="#3F5A3E" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M128 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#C4703F"/>
+</svg>

@@ -170,6 +170,53 @@
   .forgot-link a{color:var(--ink-soft); font-size:0.8rem; text-decoration:none;}
   .forgot-link a:hover{color:var(--green); text-decoration:underline;}
 
+  /* ===== Mejoras visuales: imágenes y color ===== */
+  .card{border-radius:12px; box-shadow:0 2px 10px rgba(32,48,31,.07);}
+  .login-box{border-radius:16px; box-shadow:0 8px 28px rgba(32,48,31,.14); padding:0; overflow:hidden;}
+  .bloqueo-box{border-radius:16px;}
+  .field input, .field select{border-radius:8px;}
+  button{border-radius:8px;}
+  .btn-add, .btn-login, .btn-close, .btn-whatsapp, .btn-renovar{box-shadow:0 2px 6px rgba(32,48,31,.18);}
+  .btn-add:active, .btn-login:active, .btn-close:active{transform:translateY(1px);}
+
+  .login-hero{display:block; width:100%; height:auto; background:#E8F0DC;}
+  .login-body{padding:26px 30px 30px;}
+  .brand{display:flex; align-items:center; gap:12px; margin-bottom:6px;}
+  .brand img{width:44px; height:44px; border-radius:12px; flex:none;}
+  .brand h1{margin:0;}
+  header{border-bottom:none; position:relative;}
+  header::after{content:''; position:absolute; left:0; right:0; bottom:0; height:3px; border-radius:3px; background:linear-gradient(90deg,var(--green),#C4703F);}
+  .header-brand{display:flex; align-items:center; gap:12px;}
+  .header-brand img{width:42px; height:42px; border-radius:11px; box-shadow:0 2px 6px rgba(32,48,31,.25);}
+
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:22px;}
+  .stat{background:var(--card); border:1px solid var(--paper-line); border-radius:12px; padding:14px 12px; text-align:center; box-shadow:0 2px 10px rgba(32,48,31,.07);}
+  .stat .ico{font-size:1.5rem; line-height:1;}
+  .stat .val{font-family:'Spectral',serif; font-size:1.3rem; font-weight:600; margin-top:6px;}
+  .stat .lbl{font-size:0.75rem; color:var(--ink-soft);}
+  .stat.verde{background:linear-gradient(160deg,#E8F0DC,#FFFDF6);}
+  .stat.terracota{background:linear-gradient(160deg,#F6E3D3,#FFFDF6);}
+  .stat.alerta{background:linear-gradient(160deg,#F3D9D2,#FFFDF6);}
+
+  .prod-chip{display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; background:#E8F0DC; font-size:1.2rem; margin-right:10px; vertical-align:middle;}
+  .prod-nombre-cell{display:flex; align-items:center;}
+
+  .vacio{display:flex; flex-direction:column; align-items:center; text-align:center; padding:14px 10px 8px; color:var(--ink-soft);}
+  .vacio img{width:150px; max-width:60%; height:auto;}
+  .vacio strong{font-family:'Spectral',serif; color:var(--ink); font-size:1.05rem; margin-top:6px;}
+  .vacio span{font-size:0.85rem; margin-top:2px;}
+  .empty-row td{font-style:normal; padding:6px;}
+
+  .login-form .field{flex:0 0 auto;}
+
+  @media (max-width:480px){
+    .card{padding:14px;}
+    td, th{padding-left:4px; padding-right:4px;}
+    .stats{gap:8px;}
+    .stat{padding:12px 6px;}
+    .stat .val{font-size:1.1rem;}
+  }
+
   @media print{
     body *{visibility:hidden;}
     #imprimible, #imprimible *{visibility:visible;}
@@ -190,7 +237,9 @@
 
 <div id="login-screen">
   <div class="login-box">
-    <h1>Ventana</h1>
+    <img class="login-hero" src="img/hero.svg" alt="Tienda con ventas e inventario" width="400" height="260">
+    <div class="login-body">
+    <div class="brand"><img src="img/logo.svg" alt="" width="44" height="44"><h1>Ventana</h1></div>
     <p class="sub">Registro diario de ventas e inventario, por negocio.</p>
     <div class="tabs">
       <div class="tab active" id="tab-login" onclick="cambiarTab('login')">Iniciar sesión</div>
@@ -217,11 +266,13 @@
     <p style="text-align:center; font-size:0.8rem; color:var(--ink-soft); margin-top:20px;">
       Al continuar aceptas los <a href="terminos.html" style="color:var(--green);">Términos de uso y Política de privacidad</a>.
     </p>
+    </div>
   </div>
 </div>
 
 <div id="bloqueo-screen">
   <div class="bloqueo-box">
+    <img src="img/logo.svg" alt="Ventana" width="56" height="56" style="border-radius:14px; margin-bottom:14px;">
     <h1>Suscripción vencida</h1>
     <p>Tu acceso a Ventana está pausado porque la mensualidad venció. Escríbenos para renovar y seguimos activando tu cuenta al momento.</p>
     <a class="btn-whatsapp" id="link-whatsapp-bloqueo" href="#" target="_blank">Renovar por WhatsApp</a>
@@ -247,13 +298,15 @@
 <div id="app-screen">
 <div class="wrap">
   <header>
-    <div><h1>Ventana</h1><span id="fecha"></span></div>
+    <div class="header-brand"><img src="img/logo.svg" alt="" width="42" height="42"><div><h1>Ventana</h1><span id="fecha"></span></div></div>
     <div class="top-actions">
       <span class="negocio-nombre" id="negocio-nombre"></span>
       <button class="btn-ghost" onclick="cerrarSesion()">Cerrar sesión</button>
     </div>
   </header>
   <div id="aviso-vencimiento-cont"></div>
+
+  <div class="stats" id="stats"></div>
 
   <section id="seccion-inventario">
     <div class="section-title"><h2>Inventario</h2><span class="hint">Agrega tus productos y el stock inicial</span></div>
@@ -640,7 +693,43 @@ async function guardarNegocio(){
 
 let periodoActivo = 'semana';
 
-function renderTodo(){ renderInventario(); renderSelectProductos(); renderVentasHoy(); renderHistorial(); renderReporte(); }
+function renderTodo(){ renderInventario(); renderSelectProductos(); renderVentasHoy(); renderHistorial(); renderReporte(); renderStats(); }
+
+// Ícono (emoji) según el nombre del producto. No pesa nada y no necesita internet.
+const ICONOS = [
+  [/empanada|pastel|pie\b/, '🥟'], [/pan\b|pan |pandeb|bollo|croissant|pastelito/, '🥖'],
+  [/caf[eé]/, '☕'], [/te\b|té\b|infusi/, '🍵'], [/agua/, '💧'],
+  [/gaseosa|cola|jugo|batido|refresco|bebida/, '🥤'], [/cerveza|licor|vino/, '🍺'],
+  [/hamburgues|sandwich|s[aá]nduche|hot ?dog|salchi/, '🍔'], [/pizza/, '🍕'],
+  [/papa|fritura|snack|chifle|chips/, '🍟'], [/helado|nieve|paleta/, '🍦'],
+  [/pollo|carne|asado|chuleta/, '🍗'], [/arroz|almuerzo|menu|menú|sopa|caldo/, '🍲'],
+  [/huevo/, '🥚'], [/leche|queso|yogur|yogurt/, '🥛'], [/torta|pastel|keke|queque|dulce|chocolate/, '🍰'],
+  [/fruta|manzana|banano|naranja|pi[ñn]a|sandia|sand[ií]a/, '🍎'], [/verdura|tomate|cebolla|lechuga|zanahoria/, '🥕'],
+  [/ropa|camisa|camiseta|pantal[oó]n|vestido|blusa/, '👕'], [/zapato|zapatilla|sandalia|bota/, '👟'],
+  [/cargador|cable|celular|aud[ií]fono|funda|aud[ií]fonos/, '🔌'], [/cuaderno|libro|esfero|l[aá]piz|papel/, '📓'],
+  [/jab[oó]n|shampoo|champ[uú]|detergente|limpi/, '🧼'], [/medicin|pastilla|farmac/, '💊'],
+  [/flor|planta|rosa/, '🌹'], [/juguete|mu[ñn]eca|pelota/, '🧸']
+];
+function iconoProducto(nombre){
+  const n = (nombre || '').toLowerCase();
+  for(const [re, ico] of ICONOS){ if(re.test(n)) return ico; }
+  return '📦';
+}
+function estadoVacio(img, titulo, texto){
+  return `<div class="vacio"><img src="img/${img}.svg" alt="" loading="lazy"><strong>${titulo}</strong><span>${texto}</span></div>`;
+}
+
+function renderStats(){
+  const cont = document.getElementById('stats');
+  if(!cont) return;
+  const totalHoyV = ventasHoy.reduce((a,v)=>a+v.subtotal,0);
+  const unidades = ventasHoy.reduce((a,v)=>a+v.cantidad,0);
+  const pocos = inventario.filter(p => p.stock <= 3).length;
+  cont.innerHTML = `
+    <div class="stat verde"><div class="ico">💰</div><div class="val num">${money(totalHoyV)}</div><div class="lbl">Vendido hoy</div></div>
+    <div class="stat terracota"><div class="ico">🛍️</div><div class="val num">${unidades}</div><div class="lbl">Unidades hoy</div></div>
+    <div class="stat ${pocos ? 'alerta' : 'verde'}"><div class="ico">${pocos ? '⚠️' : '✅'}</div><div class="val num">${pocos}</div><div class="lbl">${pocos ? 'Con poco stock' : 'Stock al día'}</div></div>`;
+}
 
 window.cambiarPeriodo = function(periodo){
   periodoActivo = periodo;
@@ -754,7 +843,7 @@ let editandoProductoId = null;
 
 function renderInventario(){
   const tbody = document.getElementById('tabla-inventario');
-  if(inventario.length === 0){ tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Aún no has añadido productos</td></tr>'; return; }
+  if(inventario.length === 0){ tbody.innerHTML = `<tr class="empty-row"><td colspan="4">${estadoVacio('vacio-inventario', 'Tu inventario está vacío', 'Añade tu primer producto arriba para empezar')}</td></tr>`; return; }
   tbody.innerHTML = inventario.map(p => {
     if(p.id === editandoProductoId){
       return `<tr>
@@ -767,7 +856,7 @@ function renderInventario(){
         </div></td></tr>`;
     }
     return `
-    <tr><td>${p.nombre}</td><td class="num ${p.stock <= 3 ? 'low-stock' : ''}">${p.stock}</td><td class="num">${money(p.precio)}</td>
+    <tr><td><div class="prod-nombre-cell"><span class="prod-chip">${iconoProducto(p.nombre)}</span><span>${p.nombre}</span></div></td><td class="num ${p.stock <= 3 ? 'low-stock' : ''}">${p.stock}</td><td class="num">${money(p.precio)}</td>
     <td><div class="fila-acciones"><button class="btn-del" onclick="editarProducto('${p.id}')">editar</button><button class="btn-del" onclick="eliminarProducto('${p.id}')">quitar</button></div></td></tr>`;
   }).join('');
 }
@@ -807,7 +896,7 @@ function renderVentasHoy(){
   const tbody = document.getElementById('tabla-ventas-hoy');
   const conteo = document.getElementById('conteo-ventas-hoy');
   if(ventasHoy.length === 0){
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Aún no registras ventas hoy</td></tr>';
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="5">${estadoVacio('vacio-ventas', 'Aún no hay ventas hoy', 'Registra tu primera venta y aparecerá aquí')}</td></tr>`;
   } else {
     tbody.innerHTML = ventasHoy.map((v,i) => {
       if(i === editandoVentaIndex){
@@ -866,7 +955,7 @@ window.guardarEdicionVenta = async function(index){
 
 function renderHistorial(){
   const cont = document.getElementById('lista-historial');
-  if(historial.length === 0){ cont.innerHTML = '<p class="hint" style="padding:6px 0;">Todavía no has cerrado ningún día.</p>'; return; }
+  if(historial.length === 0){ cont.innerHTML = estadoVacio('vacio-historial', 'Todavía no has cerrado ningún día', 'Cuando cierres el día, tu reporte quedará guardado aquí'); return; }
   const ordenado = [...historial].reverse().slice(0, 20);
   cont.innerHTML = ordenado.map(d => `
     <div class="historial-item"><div><div class="fecha">${d.fechaLegible}</div><div class="detalle">${d.detalle}</div></div>

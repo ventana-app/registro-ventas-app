@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" role="img" aria-label="Inventario vacío">
+  <ellipse cx="80" cy="98" rx="62" ry="7" fill="#D8CFB0" opacity=".6"/>
+  <path d="M40 48l40-20 40 20v38l-40 20-40-20z" fill="#D9A066" stroke="#8B4A2B" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M40 48l40 20 40-20M80 68v38" stroke="#8B4A2B" stroke-width="3" fill="none" stroke-linejoin="round"/>
+  <path d="M60 38l40 20" stroke="#8B4A2B" stroke-width="3"/>
+  <rect x="64" y="72" width="22" height="9" rx="2" fill="#FFFDF6" stroke="#8B4A2B" stroke-width="2" transform="rotate(26 75 76)"/>
+  <circle cx="122" cy="26" r="10" fill="#C4703F"/><path d="M122 20v12M116 26h12" stroke="#FAF5E8" stroke-width="3" stroke-linecap="round"/>
+</svg>
