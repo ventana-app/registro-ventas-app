@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registro-ventas-v13';
+const CACHE_NAME = 'registro-ventas-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,7 @@ const ASSETS = [
   './icon-512.png',
   './icon-512-maskable.png',
   './terminos.html',
-  './img/logo.svg',
+  './img/logo.png',
   './img/hero.svg',
   './img/vacio-inventario.svg',
   './img/vacio-ventas.svg',
