@@ -39,3 +39,14 @@ Aplicación web para tiendas pequeñas y minimarkets. Permite vender, controlar 
 6. Haz el arqueo y cierra el día para guardar el reporte en el historial.
 
 La aplicación publicada está en GitHub Pages y usa Firebase Authentication y Cloud Firestore para las cuentas y los datos de cada negocio. Los datos nuevos se guardan como campos adicionales del documento existente de cada negocio para mantener compatibilidad.
+
+## Suscripción mensual
+
+- **Plan Tienda:** USD 9.99/mes, pensado para tiendas pequeñas con una caja principal.
+- **Plan Minimarket:** USD 14.99/mes, pensado para minimarkets con más productos y movimiento diario.
+- Las cuentas nuevas inician con `plan: 'prueba'` y 30 días de acceso. Los negocios antiguos sin campo `plan` se tratan como prueba hasta que el administrador confirme otro plan.
+- El dueño ve su plan, vencimiento y estado en **Mi suscripción**. El modo cajero no ve esa sección.
+- Elegir un plan abre WhatsApp con el negocio, plan, precio y vencimiento actual. No hay pago automático ni datos bancarios en la app: el cliente paga por el medio acordado, envía el comprobante por WhatsApp y el administrador confirma/activa el plan.
+- La renovación suma desde la fecha posterior entre hoy y el vencimiento actual. Por ejemplo, si hoy es 2026-12-10 y vence el 2026-12-15, renovar 30 días deja el vencimiento el 2027-01-14; si ya venció, suma desde hoy.
+- Después del vencimiento hay **3 días de gracia**. Por ejemplo, si vence el 2026-12-15, la app sigue usable el 16, 17 y 18 con aviso urgente, y se pausa el 2026-12-19.
+- El panel de administrador distingue negocios activos, por vencer, en gracia y bloqueados; permite cambiar el plan y renovar 30, 90 o 365 días con la misma regla de no perder días.

@@ -122,7 +122,7 @@
   }
   .bloqueo-box{
     background:var(--card); border:1px solid var(--danger); border-radius:2px;
-    padding:34px 30px; width:100%; max-width:400px; text-align:center;
+    padding:34px 30px; width:100%; max-width:760px; text-align:center;
   }
   .bloqueo-box h1{font-size:1.4rem; color:var(--danger); margin-bottom:14px;}
   .bloqueo-box p{color:var(--ink-soft); font-size:0.95rem; margin-bottom:22px;}
@@ -154,6 +154,25 @@
   .estado-activo{background:#DCE8D6; color:var(--green);}
   .estado-pronto{background:var(--sand); color:var(--rust);}
   .estado-vencido{background:#F3D9D2; color:var(--danger);}
+  .estado-gracia{background:#F6D9B8; color:#8A4B00;}
+  .aviso-vencimiento.gracia{background:#FBE3C8; border-color:var(--rust);}
+  .aviso-vencimiento .aviso-texto{flex:1 1 280px;}
+  .planes-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:14px; text-align:left;}
+  .plan-card{background:var(--paper); border:1px solid var(--paper-line); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:8px;}
+  .plan-card.destacado{border-color:var(--green); box-shadow:0 4px 16px rgba(32,48,31,.12);}
+  .plan-nombre{font-family:'Spectral',serif; font-size:1.25rem; font-weight:700;}
+  .plan-precio{font-size:1.7rem; font-weight:800; color:var(--green);}
+  .plan-precio span{font-size:.85rem; font-weight:600; color:var(--ink-soft);}
+  .plan-card ul{margin:4px 0 8px 18px; padding:0; color:var(--ink-soft); font-size:.9rem; line-height:1.45;}
+  .plan-card .btn-whatsapp{margin-top:auto; text-align:center;}
+  .plan-actual{align-self:flex-start; background:#DCE8D6; color:var(--green); border-radius:999px; padding:3px 10px; font-size:.78rem; font-weight:800;}
+  .suscripcion-resumen{display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:#F7F3E7; border:1px solid var(--paper-line); border-radius:12px; padding:14px;}
+  .suscripcion-resumen strong{font-size:1.02rem;}
+  .pago-nota{color:var(--ink-soft); font-size:.9rem; margin-top:14px; text-align:left;}
+  .bloqueo-box .pago-nota{text-align:center;}
+  .planes-links{display:flex; gap:8px; flex-wrap:wrap;}
+  .planes-links a{background:var(--green); color:var(--paper); padding:9px 13px; border-radius:999px; text-decoration:none; font-weight:700; font-size:.86rem;}
+  @media(max-width:620px){.planes-grid{grid-template-columns:1fr;}}
   .btn-renovar{background:var(--green); color:var(--paper); padding:9px 16px; font-size:0.85rem;}
   .btn-renovar:hover{background:var(--ink);}
 
@@ -270,7 +289,8 @@
   .help-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;}
   .help-item{background:#F7F3E7; border:1px solid var(--paper-line); border-radius:12px; padding:12px; font-size:.85rem;}
   .help-item strong{display:block; margin-bottom:3px;}
-  .admin-summary{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px;}
+  .admin-summary{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px;}
+  @media(max-width:680px){.admin-summary{grid-template-columns:repeat(2,1fr);}}
   @media (max-width:680px){
     .dashboard-banner{grid-template-columns:1fr;}
     .dashboard-art{height:150px; min-height:150px; order:-1;}
@@ -302,6 +322,7 @@
   .vencido{color:var(--danger);font-weight:700;}
   .por-vencer{color:var(--rust);font-weight:700;}
   body.modo-cajero .solo-dueno{display:none !important;}
+  body.modo-cajero #aviso-vencimiento-cont{display:none !important;}
   @media(max-width:560px){.cart-row{grid-template-columns:1fr auto}.cart-row .cart-subtotal{grid-column:2;text-align:right}}
   @media print{
     body *{visibility:hidden;}
@@ -360,8 +381,9 @@
   <div class="bloqueo-box">
     <img src="img/logo.png" alt="Ventana" width="56" height="56" style="border-radius:14px; margin-bottom:14px;">
     <h1>Suscripción vencida</h1>
-    <p>Tu acceso a Ventana está pausado porque la mensualidad venció. Escríbenos para renovar y seguimos activando tu cuenta al momento.</p>
-    <a class="btn-whatsapp" id="link-whatsapp-bloqueo" href="#" target="_blank">Renovar por WhatsApp</a>
+    <p id="bloqueo-detalle">Tu acceso a Ventana está pausado porque la mensualidad venció y terminaron los 3 días de gracia. Elige un plan para renovar.</p>
+    <div id="bloqueo-planes"></div>
+    <p class="pago-nota">Paga por el medio que acordemos y envía el comprobante por WhatsApp; activamos/renovamos al confirmarlo.</p>
     <p style="margin-top:20px;"><button class="btn-ghost" onclick="cerrarSesion()">Cerrar sesión</button></p>
   </div>
 </div>
@@ -418,6 +440,11 @@
   </div>
 
   <div class="stats" id="stats"></div>
+
+  <section id="seccion-suscripcion" class="solo-dueno">
+    <div class="section-title"><h2>Mi suscripción</h2><span class="hint">Planes mensuales y renovación por WhatsApp</span></div>
+    <div class="card" id="suscripcion-contenido"></div>
+  </section>
 
   <section id="seccion-inventario">
     <div class="section-title"><h2>Inventario</h2><span class="hint">Agrega tus productos y el stock inicial</span></div>
@@ -698,6 +725,8 @@ let carrito = [];
 let ultimaOperacion = null;
 let usuarioActivoId = sessionStorage.getItem('ventana_usuario_activo') || '';
 let nombreNegocio = '';
+let planActual = 'prueba';
+let vencimientoActual = '';
 let negociosAdmin = [];
 
 function money(n){ return '$' + Number(n || 0).toFixed(2); }
@@ -851,10 +880,100 @@ actualizarEstadoConexion();
 
 const WHATSAPP_NUMERO = "593992653908"; // 0992653908 en formato internacional
 
+const PLANES = {
+  tienda: { id:'tienda', nombre:'Plan Tienda', precio:9.99, descripcion:'Para tiendas pequeñas con una caja principal.',
+    beneficios:['Ventas con carrito, descuento y vuelto','Inventario, stock y alertas','Fiados con abonos y recordatorios','Gastos, caja y reportes del negocio'] },
+  minimarket: { id:'minimarket', nombre:'Plan Minimarket', precio:14.99, descripcion:'Para minimarkets con más productos y movimiento diario.',
+    beneficios:['Todo lo del Plan Tienda','Código de barras e importación desde Excel/CSV','Compras, proveedores y cuentas por pagar','Vencimientos, arqueo de caja y modo cajero'] }
+};
+const DIAS_GRACIA = 3;
+
 function sumarDias(fechaISO, dias){
-  const f = new Date(fechaISO + 'T00:00:00');
-  f.setDate(f.getDate() + dias);
+  const base = fechaValida(fechaISO) || hoyISO();
+  const [anio, mes, dia] = base.split('-').map(Number);
+  const f = new Date(Date.UTC(anio, mes - 1, dia));
+  f.setUTCDate(f.getUTCDate() + Number(dias || 0));
   return f.toISOString().slice(0,10);
+}
+function diferenciaDias(fechaISO, desdeISO = hoyISO()){
+  const fecha = fechaValida(fechaISO), desde = fechaValida(desdeISO);
+  if(!fecha || !desde) return null;
+  const a = Date.UTC(...fecha.split('-').map((v,i)=>Number(v) - (i===1 ? 1 : 0)));
+  const b = Date.UTC(...desde.split('-').map((v,i)=>Number(v) - (i===1 ? 1 : 0)));
+  return Math.round((a - b) / 86400000);
+}
+function normalizarPlan(plan){
+  const valor = String(plan || '').trim().toLowerCase();
+  return ['prueba','tienda','minimarket'].includes(valor) ? valor : 'prueba';
+}
+function nombrePlan(plan){
+  const normalizado = normalizarPlan(plan);
+  return normalizado === 'prueba' ? 'Prueba' : PLANES[normalizado].nombre;
+}
+function estadoSuscripcion(vencimiento, hoy = hoyISO()){
+  const venc = fechaValida(vencimiento);
+  if(!venc) return { codigo:'activo', dias:null, vencimiento:'', graciaRestante:0, bloqueo:'' };
+  const dias = diferenciaDias(venc, hoy);
+  if(dias > 5) return { codigo:'activo', dias, vencimiento:venc, graciaRestante:0, bloqueo:sumarDias(venc, DIAS_GRACIA + 1) };
+  if(dias >= 0) return { codigo:'pronto', dias, vencimiento:venc, graciaRestante:0, bloqueo:sumarDias(venc, DIAS_GRACIA + 1) };
+  if(dias >= -DIAS_GRACIA) return { codigo:'gracia', dias, vencimiento:venc, graciaRestante:dias + DIAS_GRACIA + 1, bloqueo:sumarDias(venc, DIAS_GRACIA + 1) };
+  return { codigo:'vencido', dias, vencimiento:venc, graciaRestante:0, bloqueo:sumarDias(venc, DIAS_GRACIA + 1) };
+}
+function fechaRenovacion(vencimientoActual, dias = 30, hoy = hoyISO()){
+  const venc = fechaValida(vencimientoActual);
+  const base = venc && venc > hoy ? venc : hoy;
+  return sumarDias(base, dias);
+}
+function textoEstadoSuscripcion(estado){
+  if(estado.codigo === 'gracia') return `En gracia · quedan ${estado.graciaRestante} día(s) incluyendo hoy`;
+  if(estado.codigo === 'vencido') return 'Vencido / bloqueado';
+  if(estado.codigo === 'pronto'){
+    if(estado.dias === 0) return 'Vence hoy';
+    if(estado.dias === 1) return 'Vence mañana';
+    return `Vence en ${estado.dias} días`;
+  }
+  return 'Activo';
+}
+function mensajeWhatsappPlan(planId, nombreNeg = nombreNegocio, vencimiento = vencimientoActual){
+  const plan = PLANES[planId] || PLANES.tienda;
+  const texto = [
+    'Hola, quiero renovar/activar Ventana.',
+    `Negocio: ${nombreNeg || 'Mi negocio'}`,
+    `Plan elegido: ${plan.nombre} (USD ${plan.precio.toFixed(2)}/mes)`,
+    `Vencimiento actual: ${fechaValida(vencimiento) || 'sin fecha registrada'}`,
+    'Voy a pagar por el medio que acordemos y les enviaré/adjuntaré el comprobante de pago por este WhatsApp para que confirmen la activación/renovación.'
+  ].join('\n');
+  return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`;
+}
+function tarjetasPlanesHTML(){
+  return `<div class="planes-grid">${Object.values(PLANES).map(plan => `
+    <article class="plan-card ${plan.id === 'minimarket' ? 'destacado' : ''}">
+      ${planActual === plan.id ? '<span class="plan-actual">Plan actual</span>' : ''}
+      <div class="plan-nombre">${escapeHtml(plan.nombre)}</div>
+      <div class="plan-precio">USD ${plan.precio.toFixed(2)} <span>/ mes</span></div>
+      <div>${escapeHtml(plan.descripcion)}</div>
+      <ul>${plan.beneficios.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+      <a class="btn-whatsapp" href="${mensajeWhatsappPlan(plan.id)}" target="_blank" rel="noopener">Elegir y enviar comprobante</a>
+    </article>`).join('')}</div>`;
+}
+function enlacesPlanesHTML(){
+  return `<div class="planes-links">${Object.values(PLANES).map(plan =>
+    `<a href="${mensajeWhatsappPlan(plan.id)}" target="_blank" rel="noopener">${escapeHtml(plan.nombre)} · USD ${plan.precio.toFixed(2)}/mes</a>`).join('')}</div>`;
+}
+function renderSuscripcion(){
+  const cont = document.getElementById('suscripcion-contenido');
+  if(!cont) return;
+  const estado = estadoSuscripcion(vencimientoActual);
+  const clase = estado.codigo === 'gracia' ? 'estado-gracia' : estado.codigo === 'vencido' ? 'estado-vencido' : estado.codigo === 'pronto' ? 'estado-pronto' : 'estado-activo';
+  cont.innerHTML = `
+    <div class="suscripcion-resumen">
+      <strong>${escapeHtml(nombrePlan(planActual))}</strong>
+      <span class="estado-pill ${clase}">${escapeHtml(textoEstadoSuscripcion(estado))}</span>
+      <span>Vencimiento: <strong>${escapeHtml(vencimientoActual || 'sin fecha registrada')}</strong></span>
+      ${estado.codigo === 'gracia' ? `<span>La app se pausará el <strong>${escapeHtml(estado.bloqueo)}</strong> si no renuevas.</span>` : ''}
+    </div>
+    ${tarjetasPlanesHTML()}
+    <p class="pago-nota">Paga por el medio que acordemos y envía el comprobante por WhatsApp; activamos/renovamos al confirmarlo. Elegir un plan no activa el pago automáticamente.</p>`;
 }
 
 window.crearCuenta = async function(){
@@ -870,7 +989,7 @@ window.crearCuenta = async function(){
     const cred = await createUserWithEmailAndPassword(auth, correo, clave);
     await setDoc(doc(db, 'negocios', cred.user.uid), {
       nombre, correo, inventario: [], ventasHoy: { fecha: hoyISO(), items: [] }, gastosHoy: { fecha: hoyISO(), items: [] }, fiados: [], historial: [], clientes: [], proveedores: [], compras: [], empleados: [], cajaHoy: { fecha: hoyISO(), apertura: 0, abierta: false, movimientos: [], cierre: null },
-      vencimiento: sumarDias(hoyISO(), 30)
+      vencimiento: sumarDias(hoyISO(), 30), plan: 'prueba'
     });
   }catch(e){
     status.className = 'status error';
@@ -921,7 +1040,7 @@ onAuthStateChanged(auth, async (user) => {
         if(modoGoogle === 'registro'){
           await setDoc(refNegocio, {
             nombre: nombreGooglePendiente || (user.displayName || 'Mi negocio'), correo: user.email || '', inventario: [], ventasHoy: { fecha: hoyISO(), items: [] }, gastosHoy: { fecha: hoyISO(), items: [] }, fiados: [], historial: [], clientes: [], proveedores: [], compras: [], empleados: [], cajaHoy: { fecha: hoyISO(), apertura: 0, abierta: false, movimientos: [], cierre: null },
-            vencimiento: sumarDias(hoyISO(), 30)
+            vencimiento: sumarDias(hoyISO(), 30), plan: 'prueba'
           });
         } else {
           await signOut(auth);
@@ -967,18 +1086,16 @@ window.renderPanelAdmin = function(){
   const resumen = document.getElementById('admin-resumen');
   const buscar = normalizarTexto(document.getElementById('admin-buscar')?.value || '');
   const hoy = hoyISO();
-  const estadoDe = n => {
-    if(!n.vencimiento) return 'activo';
-    const dias = Math.round((new Date(n.vencimiento + 'T00:00:00') - new Date(hoy + 'T00:00:00')) / 86400000);
-    return dias < 0 ? 'vencido' : (dias <= 5 ? 'pronto' : 'activo');
-  };
+  const estadoDe = n => estadoSuscripcion(n.vencimiento, hoy).codigo;
   const activos = negociosAdmin.filter(n => estadoDe(n) === 'activo').length;
   const pronto = negociosAdmin.filter(n => estadoDe(n) === 'pronto').length;
+  const gracia = negociosAdmin.filter(n => estadoDe(n) === 'gracia').length;
   const vencidos = negociosAdmin.filter(n => estadoDe(n) === 'vencido').length;
   resumen.innerHTML = `
     <div class="stat verde"><div class="ico">🏪</div><div class="val num">${activos}</div><div class="lbl">Activos</div></div>
     <div class="stat terracota"><div class="ico">⏳</div><div class="val num">${pronto}</div><div class="lbl">Vencen pronto</div></div>
-    <div class="stat ${vencidos ? 'alerta' : 'verde'}"><div class="ico">${vencidos ? '⚠️' : '✅'}</div><div class="val num">${vencidos}</div><div class="lbl">Vencidos</div></div>`;
+    <div class="stat ${gracia ? 'alerta' : 'verde'}"><div class="ico">🕒</div><div class="val num">${gracia}</div><div class="lbl">En gracia</div></div>
+    <div class="stat ${vencidos ? 'alerta' : 'verde'}"><div class="ico">${vencidos ? '⚠️' : '✅'}</div><div class="val num">${vencidos}</div><div class="lbl">Bloqueados</div></div>`;
   const negocios = negociosAdmin.filter(n => !buscar || normalizarTexto(`${n.nombre || ''} ${n.correo || ''}`).includes(buscar));
   conteo.textContent = `${negocios.length} de ${negociosAdmin.length} negocio(s)`;
   if(negocios.length === 0){
@@ -986,12 +1103,14 @@ window.renderPanelAdmin = function(){
     return;
   }
   cont.innerHTML = negocios.map(n => {
-    const venc = n.vencimiento || sumarDias(hoy, 30);
-    const dias = n.vencimiento ? Math.round((new Date(n.vencimiento + 'T00:00:00') - new Date(hoy + 'T00:00:00')) / 86400000) : null;
-    let estadoClase = 'estado-activo', estadoTexto = 'Activo';
-    if(dias !== null && dias < 0){ estadoClase = 'estado-vencido'; estadoTexto = 'Vencido'; }
-    else if(dias !== null && dias <= 5){ estadoClase = 'estado-pronto'; estadoTexto = `Vence en ${dias}d`; }
+    const venc = fechaValida(n.vencimiento) || sumarDias(hoy, 30);
+    const estado = estadoSuscripcion(n.vencimiento, hoy);
+    const estadoClase = estado.codigo === 'gracia' ? 'estado-gracia' : estado.codigo === 'vencido' ? 'estado-vencido' : estado.codigo === 'pronto' ? 'estado-pronto' : 'estado-activo';
+    const estadoTexto = textoEstadoSuscripcion(estado);
+    const planNegocio = normalizarPlan(n.plan);
+    const renovacion30 = fechaRenovacion(n.vencimiento, 30, hoy);
     const inputId = 'fecha-' + n.id;
+    const planInputId = 'plan-' + n.id;
     const productos = Array.isArray(n.inventario) ? n.inventario.length : 0;
     const ventas = n.ventasHoy?.fecha === hoy && Array.isArray(n.ventasHoy.items) ? n.ventasHoy.items.reduce((a,v)=>a+Number(v.subtotal||0),0) : 0;
     return `
@@ -1000,12 +1119,20 @@ window.renderPanelAdmin = function(){
           <div class="admin-neg-nombre">${escapeHtml(n.nombre || '(sin nombre)')}</div>
           <div class="admin-neg-correo">${escapeHtml(n.correo || '')}</div>
           <div class="admin-neg-correo">${productos} producto(s) · Hoy: ${money(ventas)}</div>
+          <div class="admin-neg-correo">Plan: ${escapeHtml(nombrePlan(planNegocio))} · Vence: ${escapeHtml(venc)} · +30 días quedaría: ${escapeHtml(renovacion30)}</div>
         </div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <span class="estado-pill ${estadoClase}">${estadoTexto}</span>
+          <select id="${planInputId}" aria-label="Plan del negocio" style="padding:8px 10px; border:1px solid var(--paper-line); border-radius:8px; background:var(--paper); font-family:'Karla', sans-serif; font-size:0.85rem;">
+            <option value="prueba" ${planNegocio === 'prueba' ? 'selected' : ''}>Prueba</option>
+            <option value="tienda" ${planNegocio === 'tienda' ? 'selected' : ''}>Plan Tienda · USD 9.99</option>
+            <option value="minimarket" ${planNegocio === 'minimarket' ? 'selected' : ''}>Plan Minimarket · USD 14.99</option>
+          </select>
           <input type="date" id="${inputId}" value="${escapeHtml(venc)}" style="padding:8px 10px; border:1px solid var(--paper-line); border-radius:8px; background:var(--paper); font-family:'Karla', sans-serif; font-size:0.85rem;">
-          <button class="btn-renovar" onclick="guardarVencimiento('${n.id}', '${inputId}')">Guardar</button>
-          <button class="btn-renovar" onclick="renovarNegocio('${n.id}')">+30 días</button>
+          <button class="btn-renovar" onclick="guardarVencimiento('${n.id}', '${inputId}', '${planInputId}')">Guardar</button>
+          <button class="btn-renovar" onclick="renovarNegocio('${n.id}', 30, '${planInputId}')">+30 días → ${escapeHtml(renovacion30)}</button>
+          <button class="btn-renovar" onclick="renovarNegocio('${n.id}', 90, '${planInputId}')">+90 días</button>
+          <button class="btn-renovar" onclick="renovarNegocio('${n.id}', 365, '${planInputId}')">+365 días</button>
           <button class="btn-del" onclick="eliminarNegocio('${n.id}', '${escapeHtml(String(n.nombre || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">eliminar</button>
         </div>
       </div>`;
@@ -1020,18 +1147,21 @@ window.eliminarNegocio = async function(negocioId, nombre){
   await cargarPanelAdmin();
 }
 
-window.guardarVencimiento = async function(negocioId, inputId){
-  const nuevaFecha = document.getElementById(inputId).value;
+window.guardarVencimiento = async function(negocioId, inputId, planInputId){
+  const nuevaFecha = fechaValida(document.getElementById(inputId)?.value);
+  const plan = normalizarPlan(document.getElementById(planInputId)?.value);
   if(!nuevaFecha){ showToast('Elige una fecha válida'); return; }
-  await setDoc(doc(db, 'negocios', negocioId), { vencimiento: nuevaFecha }, { merge: true });
-  showToast('Vencimiento actualizado a ' + nuevaFecha);
+  await setDoc(doc(db, 'negocios', negocioId), { vencimiento: nuevaFecha, plan }, { merge: true });
+  showToast(`Guardado: ${nombrePlan(plan)} hasta ${nuevaFecha}`);
   await cargarPanelAdmin();
 }
 
-window.renovarNegocio = async function(negocioId){
-  const nuevaFecha = sumarDias(hoyISO(), 30);
-  await setDoc(doc(db, 'negocios', negocioId), { vencimiento: nuevaFecha }, { merge: true });
-  showToast('Renovado hasta ' + nuevaFecha);
+window.renovarNegocio = async function(negocioId, dias = 30, planInputId){
+  const negocio = negociosAdmin.find(n => n.id === negocioId);
+  const plan = normalizarPlan(document.getElementById(planInputId)?.value || negocio?.plan);
+  const nuevaFecha = fechaRenovacion(negocio?.vencimiento, dias, hoyISO());
+  await setDoc(doc(db, 'negocios', negocioId), { vencimiento: nuevaFecha, plan }, { merge: true });
+  showToast(`Renovado ${dias} días: ${nombrePlan(plan)} hasta ${nuevaFecha}`);
   await cargarPanelAdmin();
 }
 
@@ -1040,18 +1170,18 @@ function mensajeWhatsapp(nombreNeg){
   return `https://wa.me/${WHATSAPP_NUMERO}?text=${texto}`;
 }
 
-function revisarVencimiento(vencimientoStr){
+function revisarVencimiento(vencimientoStr, plan = planActual){
   const hoy = hoyISO();
-  const venc = vencimientoStr || sumarDias(hoy, 30);
-  const vencido = venc < hoy;
-  const dias = Math.round((new Date(venc) - new Date(hoy)) / 86400000);
+  vencimientoActual = fechaValida(vencimientoStr) || sumarDias(hoy, 30);
+  planActual = normalizarPlan(plan);
+  const estado = estadoSuscripcion(vencimientoActual, hoy);
+  renderSuscripcion();
 
-  const link = mensajeWhatsapp(nombreNegocio);
-
-  if(vencido){
+  if(estado.codigo === 'vencido'){
     document.getElementById('bottom-nav').style.display = 'none';
     document.getElementById('app-screen').style.display = 'none';
-    document.getElementById('link-whatsapp-bloqueo').href = link;
+    document.getElementById('bloqueo-detalle').textContent = `Tu suscripción venció el ${vencimientoActual} y los 3 días de gracia terminaron. Elige un plan para renovar.`;
+    document.getElementById('bloqueo-planes').innerHTML = tarjetasPlanesHTML();
     document.getElementById('bloqueo-screen').style.display = 'flex';
     return false;
   }
@@ -1061,10 +1191,20 @@ function revisarVencimiento(vencimientoStr){
   document.getElementById('app-screen').style.display = 'block';
 
   const cont = document.getElementById('aviso-vencimiento-cont');
-  if(dias <= 5){
+  if(estado.codigo === 'gracia'){
+    cont.innerHTML = `<div class="aviso-vencimiento gracia">
+      <span class="aviso-texto"><strong>Estás en días de gracia.</strong> Tu suscripción venció el ${escapeHtml(vencimientoActual)}. Quedan ${estado.graciaRestante} día(s) de gracia incluyendo hoy; la app se pausará el ${escapeHtml(estado.bloqueo)} si no renuevas.</span>
+      ${enlacesPlanesHTML()}
+    </div>`;
+  } else if(estado.codigo === 'pronto'){
+    const texto = estado.dias === 0
+      ? `Tu suscripción vence hoy (${vencimientoActual}). Después tendrás 3 días de gracia.`
+      : estado.dias === 1
+        ? `Tu suscripción vence mañana (${vencimientoActual}). Después tendrás 3 días de gracia.`
+        : `Tu suscripción vence en ${estado.dias} días (${vencimientoActual}). Después tendrás 3 días de gracia.`;
     cont.innerHTML = `<div class="aviso-vencimiento">
-      <span>Tu suscripción vence en ${dias} día(s) (${venc}).</span>
-      <a href="${link}" target="_blank">Renovar por WhatsApp →</a>
+      <span class="aviso-texto">${escapeHtml(texto)}</span>
+      ${enlacesPlanesHTML()}
     </div>`;
   } else {
     cont.innerHTML = '';
@@ -1094,12 +1234,13 @@ async function cargarNegocio(){
   normalizarDatos();
   document.getElementById('negocio-nombre').textContent = nombreNegocio;
   document.getElementById('saludo-negocio').textContent = nombreNegocio ? `Hola, ${nombreNegocio}` : 'Todo tu día en una sola ventana';
-  let vencimiento = data.vencimiento;
+  let vencimiento = fechaValida(data.vencimiento);
+  planActual = normalizarPlan(data.plan);
   if(!vencimiento){
     vencimiento = sumarDias(hoyISO(), 30);
-    setDoc(ref, { vencimiento }, { merge: true }).catch(()=>{});
+    setDoc(ref, { vencimiento, plan: planActual }, { merge: true }).catch(()=>{});
   }
-  revisarVencimiento(vencimiento);
+  revisarVencimiento(vencimiento, planActual);
   renderTodo();
   if(navigator.onLine && localStorage.getItem(clavePendiente())) await guardarNegocio();
 }
@@ -1151,7 +1292,7 @@ async function guardarNegocio(){
 
 let periodoActivo = 'semana';
 
-function renderTodo(){ aplicarPermisos(); renderUsuarios(); renderInventario(); renderSelectProductos(); renderSelectClientes(); renderSelectCompras(); renderVentaRapida(); renderCarrito(); renderVentasHoy(); renderGastos(); renderClientes(); renderFiados(); renderCompras(); renderCaja(); renderEmpleados(); renderHistorial(); renderReporte(); renderStats(); actualizarBannerSincronizacion(); }
+function renderTodo(){ aplicarPermisos(); renderSuscripcion(); renderUsuarios(); renderInventario(); renderSelectProductos(); renderSelectClientes(); renderSelectCompras(); renderVentaRapida(); renderCarrito(); renderVentasHoy(); renderGastos(); renderClientes(); renderFiados(); renderCompras(); renderCaja(); renderEmpleados(); renderHistorial(); renderReporte(); renderStats(); actualizarBannerSincronizacion(); }
 
 // Ícono (emoji) según el nombre del producto. No pesa nada y no necesita internet.
 const ICONOS = [
