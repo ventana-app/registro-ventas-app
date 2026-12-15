@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registro-ventas-v12';
+const CACHE_NAME = 'registro-ventas-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,10 @@ const ASSETS = [
   './img/hero.svg',
   './img/vacio-inventario.svg',
   './img/vacio-ventas.svg',
-  './img/vacio-historial.svg'
+  './img/vacio-historial.svg',
+  './img/panel.svg',
+  './img/vacio-gastos.svg',
+  './img/vacio-fiados.svg'
   ];
 
 self.addEventListener('install', (event) => {

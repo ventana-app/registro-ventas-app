@@ -1,7 +1,7 @@
 {
   "name": "Ventana — Registro de Ventas e Inventario",
   "short_name": "Ventana",
-  "description": "Registra tus ventas del día y controla tu inventario automáticamente.",
+  "description": "Registra ventas, controla inventario, gastos, fiados y reportes de tu negocio desde el celular.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -9,8 +9,29 @@
   "background_color": "#F7F3E7",
   "theme_color": "#3F5A3E",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "es-EC",
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
   ]
 }
