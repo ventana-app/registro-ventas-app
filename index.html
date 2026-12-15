@@ -280,6 +280,29 @@
     .stats{grid-template-columns:repeat(2,1fr);}
   }
 
+  /* ===== Minimarket: carrito, caja, clientes, compras y cajero ===== */
+  .sync-banner{display:none;margin-top:16px;background:#F6E3D3;border:1px solid #C4703F;color:var(--ink);border-radius:12px;padding:12px 14px;font-weight:700;}
+  .user-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;background:var(--card);border:1px solid var(--paper-line);border-radius:12px;padding:12px 14px;}
+  .user-bar select{padding:9px 11px;border:1px solid var(--paper-line);border-radius:8px;background:var(--paper);font-family:'Karla',sans-serif;}
+  .cart-list{margin-top:14px;border-top:1px dashed var(--paper-line);}
+  .cart-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--paper-line);}
+  .qty-controls{display:flex;align-items:center;gap:7px;}
+  .qty-controls button{width:34px;height:34px;padding:0;border-radius:50%;background:#E8F0DC;color:var(--green);font-size:1.05rem;}
+  .cart-summary{background:#F7F3E7;border:1px solid var(--paper-line);border-radius:12px;padding:14px;margin-top:14px;}
+  .summary-row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;}
+  .summary-row.total{border-top:2px solid var(--ink);margin-top:8px;padding-top:10px;font-size:1.12rem;font-weight:700;}
+  .change-box{font-size:1.05rem;font-weight:700;color:var(--green);}
+  .alert-box{background:#F3D9D2;border:1px solid #D8A195;border-radius:12px;padding:12px 14px;margin-top:14px;}
+  .alert-box.warn{background:#F6E3D3;border-color:#C4703F;}
+  .scanner-box{display:none;margin-top:14px;background:#20301F;border-radius:14px;padding:14px;color:#FFFDF6;}
+  .scanner-box video{width:100%;max-height:320px;object-fit:cover;border-radius:10px;background:#000;}
+  .receipt-actions{display:none;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .receipt-actions a{text-decoration:none;}
+  .section-note{background:#E8F0DC;border-radius:10px;padding:10px 12px;font-size:.88rem;margin-top:12px;}
+  .vencido{color:var(--danger);font-weight:700;}
+  .por-vencer{color:var(--rust);font-weight:700;}
+  body.modo-cajero .solo-dueno{display:none !important;}
+  @media(max-width:560px){.cart-row{grid-template-columns:1fr auto}.cart-row .cart-subtotal{grid-column:2;text-align:right}}
   @media print{
     body *{visibility:hidden;}
     #imprimible, #imprimible *{visibility:visible;}
@@ -373,6 +396,12 @@
     </div>
   </header>
   <div id="aviso-vencimiento-cont"></div>
+  <div class="sync-banner" id="sync-banner" role="status"></div>
+  <div class="user-bar" id="user-bar">
+    <strong>Usuario activo:</strong>
+    <select id="usuario-activo" onchange="cambiarUsuarioActivo(this.value)"><option value="">Dueño</option></select>
+    <span class="hint" id="usuario-activo-ayuda">Opcional. Crea perfiles de cajero abajo si compartes el celular.</span>
+  </div>
 
   <div class="dashboard-banner" id="inicio">
     <div class="dashboard-copy">
@@ -382,7 +411,7 @@
       <div class="dashboard-actions">
         <a href="#seccion-venta">＋ Registrar venta</a>
         <a class="secondary" href="#seccion-inventario">Ver inventario</a>
-        <a class="secondary" href="#seccion-reportes">Ver reportes</a>
+        <a class="secondary solo-dueno" href="#seccion-reportes">Ver reportes</a>
       </div>
     </div>
     <img class="dashboard-art" src="img/panel.svg" alt="Panel de ventas, inventario y reportes de Ventana">
@@ -393,20 +422,32 @@
   <section id="seccion-inventario">
     <div class="section-title"><h2>Inventario</h2><span class="hint">Agrega tus productos y el stock inicial</span></div>
     <div class="card">
-      <div class="row">
+      <div class="row solo-dueno">
         <div class="field"><label for="prod-nombre">Producto</label><input type="text" id="prod-nombre" placeholder="Ej: Empanada"></div>
+        <div class="field"><label for="prod-codigo">Código de barras / SKU</label><input type="text" id="prod-codigo" placeholder="Escanea o escribe el código" autocomplete="off"></div>
         <div class="field"><label for="prod-categoria">Categoría</label><select id="prod-categoria"><option>General</option><option>Comida</option><option>Bebidas</option><option>Abarrotes</option><option>Ropa</option><option>Servicios</option><option>Otros</option></select></div>
         <div class="field" style="flex:0 1 110px;"><label for="prod-stock">Stock inicial</label><input type="number" id="prod-stock" min="0" placeholder="0"></div>
         <div class="field" style="flex:0 1 110px;"><label for="prod-precio">Precio ($)</label><input type="number" id="prod-precio" min="0" step="0.01" placeholder="0.00"></div>
         <div class="field" style="flex:0 1 110px;"><label for="prod-costo">Costo ($)</label><input type="number" id="prod-costo" min="0" step="0.01" placeholder="0.00"></div>
         <div class="field" style="flex:0 1 120px;"><label for="prod-minimo">Avisar si baja de</label><input type="number" id="prod-minimo" min="0" value="3"></div>
+        <div class="field" style="flex:0 1 150px;"><label for="prod-vencimiento">Vence el (opcional)</label><input type="date" id="prod-vencimiento"></div>
         <div class="field" style="flex:2 1 220px;"><label for="prod-imagen">Imagen del producto (enlace, opcional)</label><input type="url" id="prod-imagen" placeholder="https://..."></div>
-        <button class="btn-add" onclick="agregarProducto()">Añadir</button>
+        <button class="btn-add solo-dueno" onclick="agregarProducto()">Añadir</button>
       </div>
+      <div class="toolbar solo-dueno">
+        <button class="btn-ghost" type="button" onclick="iniciarEscaneo('inventario')">📷 Escanear código</button>
+        <button class="btn-ghost" type="button" onclick="descargarPlantillaInventario()">⬇ Plantilla CSV</button>
+        <label class="btn-ghost" for="importar-inventario" style="cursor:pointer;">⬆ Importar CSV / Excel</label>
+        <input type="file" id="importar-inventario" accept=".csv,.xlsx,.xls" style="display:none;" onchange="importarInventario(event)">
+      </div>
+      <div class="status" id="importar-inventario-status"></div>
+      <div class="scanner-box" id="scanner-inventario"><p><strong>Apunta la cámara al código de barras.</strong></p><video id="scanner-video-inventario" playsinline muted></video><div class="toolbar"><button class="btn-ghost" type="button" onclick="detenerEscaneo()">Cerrar cámara</button></div></div>
+      <div id="alertas-vencimiento"></div>
       <div class="toolbar">
-        <div class="field"><label for="buscar-producto">Buscar en inventario</label><input type="search" id="buscar-producto" placeholder="Escribe un producto" oninput="renderInventario()"></div>
+        <div class="field"><label for="buscar-producto">Buscar por nombre o código</label><input type="search" id="buscar-producto" placeholder="Escribe un producto o código" oninput="renderInventario()"></div>
         <div class="field"><label for="filtro-categoria">Categoría</label><select id="filtro-categoria" onchange="renderInventario()"><option value="">Todas</option></select></div>
-        <div class="field"><label for="orden-inventario">Ordenar por</label><select id="orden-inventario" onchange="renderInventario()"><option value="nombre">Nombre</option><option value="stock">Menor stock</option><option value="precio">Mayor precio</option><option value="valor">Mayor valor en stock</option></select></div>
+        <div class="field"><label for="orden-inventario">Ordenar por</label><select id="orden-inventario" onchange="renderInventario()"><option value="nombre">Nombre</option><option value="stock">Menor stock</option><option value="precio">Mayor precio</option><option value="valor">Mayor valor en stock</option><option value="vencimiento">Vencimiento más cercano</option></select></div>
+        <div class="field"><label for="filtro-vencimiento">Vencimientos</label><select id="filtro-vencimiento" onchange="renderInventario()"><option value="">Todos</option><option value="vencidos">Vencidos</option><option value="por-vencer">Vencen en 7 días</option><option value="sin-fecha">Sin fecha</option></select></div>
       </div>
       <div style="overflow-x:auto;"><table><thead><tr><th>Producto</th><th class="hide-mobile">Categoría</th><th class="num">Stock</th><th class="num">Precio</th><th class="num hide-mobile">Valor</th><th></th></tr></thead>
         <tbody id="tabla-inventario"></tbody></table></div>
@@ -418,15 +459,44 @@
     <div class="section-title"><h2>Registrar venta</h2><span class="hint">Cada venta descuenta del inventario al instante</span></div>
     <div class="card">
       <div class="row">
+        <div class="field" style="flex:2 1 220px;"><label for="venta-buscar">Buscar producto o código</label><input type="search" id="venta-buscar" placeholder="Nombre, código o lector de barras" autocomplete="off" oninput="renderVentaRapida()" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarCodigoVenta();}"></div>
+        <button class="btn-ghost" type="button" onclick="buscarCodigoVenta()">Buscar código</button>
+        <button class="btn-ghost" type="button" onclick="iniciarEscaneo('venta')">📷 Escanear</button>
+      </div>
+      <div class="scanner-box" id="scanner-venta"><p><strong>Apunta la cámara al código de barras.</strong> Cada producto escaneado se suma al carrito.</p><video id="scanner-video-venta" playsinline muted></video><div class="toolbar"><button class="btn-ghost" type="button" onclick="detenerEscaneo()">Cerrar cámara</button></div></div>
+      <div class="row" style="margin-top:14px;">
         <div class="field" style="flex:2 1 200px;"><label for="venta-producto">Producto</label><select id="venta-producto"></select></div>
         <div class="field" style="flex:0 1 100px;"><label for="venta-cantidad">Cantidad</label><input type="number" id="venta-cantidad" min="1" value="1"></div>
-        <div class="field"><label for="venta-pago">Forma de pago</label><select id="venta-pago"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="Fiado">Fiado</option></select></div>
-        <div class="field"><label for="venta-cliente">Cliente (opcional)</label><input type="text" id="venta-cliente" placeholder="Nombre del cliente"></div>
-        <button class="btn-add" onclick="registrarVenta()">Registrar venta</button>
+        <button class="btn-add" type="button" onclick="agregarSeleccionAlCarrito()">Agregar al carrito</button>
+      </div>
+      <h3 style="margin-top:20px; font-size:1rem;">Carrito</h3>
+      <div id="carrito-lista" class="cart-list"></div>
+      <div class="cart-summary">
+        <div class="row">
+          <div class="field"><label for="venta-descuento-tipo">Descuento</label><select id="venta-descuento-tipo" onchange="renderCarrito()"><option value="porcentaje">Porcentaje (%)</option><option value="monto">Monto ($)</option></select></div>
+          <div class="field"><label for="venta-descuento">Valor del descuento</label><input type="number" id="venta-descuento" min="0" step="0.01" value="0" oninput="renderCarrito()"></div>
+          <div class="field"><label for="venta-pago">Forma de pago</label><select id="venta-pago" onchange="renderCarrito()"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="Fiado">Fiado</option></select></div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <div class="field"><label for="venta-cliente-id">Cliente</label><select id="venta-cliente-id" onchange="sincronizarClienteVenta()"><option value="">Sin cliente / escribir abajo</option></select></div>
+          <div class="field"><label for="venta-cliente">Nombre del cliente</label><input type="text" id="venta-cliente" placeholder="Obligatorio si es fiado"></div>
+          <div class="field"><label for="venta-cliente-telefono">Teléfono / WhatsApp</label><input type="tel" id="venta-cliente-telefono" placeholder="Ej: 0991234567"></div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <div class="field"><label for="venta-recibido">Dinero recibido (efectivo)</label><input type="number" id="venta-recibido" min="0" step="0.01" placeholder="0.00" oninput="renderCarrito()"></div>
+          <div class="field"><label>Vuelto</label><div class="change-box num" id="venta-vuelto">$0.00</div></div>
+        </div>
+        <div id="carrito-totales"></div>
+        <button class="btn-close" type="button" onclick="cobrarCarrito()">Cobrar carrito</button>
+        <div class="receipt-actions" id="recibo-acciones">
+          <button class="btn-ghost" type="button" onclick="imprimirRecibo()">🧾 Imprimir recibo</button>
+          <button class="btn-ghost" type="button" onclick="compartirRecibo()">Compartir recibo</button>
+          <a class="btn-ghost" id="recibo-whatsapp" href="#" target="_blank" rel="noopener" style="display:none;">Enviar por WhatsApp</a>
+        </div>
       </div>
       <div class="status" id="venta-status"></div>
       <h3 style="margin-top:18px; font-size:1rem;">Venta rápida</h3>
-      <p class="hint">Toca un producto para vender 1 unidad con la forma de pago elegida.</p>
+      <p class="hint">Toca un producto para agregarlo al carrito. Puedes tocar varias veces para sumar unidades.</p>
       <div class="quick-grid" id="venta-rapida"></div>
     </div>
   </section>
@@ -441,6 +511,18 @@
       <div class="totals-line" style="border-top:1px dashed var(--paper-line); font-size:.95rem;"><span>Neto de hoy (ventas − gastos)</span><strong class="num" id="neto-hoy">$0.00</strong></div>
       <button class="btn-close" onclick="cerrarDia()">Cerrar día y generar reporte</button>
       <div id="resumen-cierre"><div class="card"><h3>Reporte del día</h3><div id="resumen-contenido"></div></div></div>
+    </div>
+  </section>
+
+  <section id="seccion-clientes">
+    <div class="section-title"><h2>Clientes</h2><span class="hint">Saldos y recordatorios de fiado</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="field"><label for="cliente-nombre">Nombre</label><input type="text" id="cliente-nombre" placeholder="Ej: María Pérez"></div>
+        <div class="field"><label for="cliente-telefono">Teléfono / WhatsApp</label><input type="tel" id="cliente-telefono" placeholder="Ej: 0991234567"></div>
+        <button class="btn-add" type="button" onclick="agregarCliente()">Añadir cliente</button>
+      </div>
+      <div id="lista-clientes" style="margin-top:10px;"></div>
     </div>
   </section>
 
@@ -459,14 +541,74 @@
       </div>
       <div class="card">
         <h3>Fiados pendientes</h3>
-        <p class="hint" style="margin-top:6px;">Se crean al registrar una venta como “Fiado”. Marca pagado cuando te cancelen.</p>
+        <p class="hint" style="margin-top:6px;">Se crean al cobrar como “Fiado”. Puedes registrar abonos parciales y enviar recordatorios por WhatsApp.</p>
         <div id="lista-fiados" style="margin-top:10px;"></div>
         <div class="totals-line"><span>Total por cobrar</span><strong class="num" id="total-fiados">$0.00</strong></div>
       </div>
     </div>
   </section>
 
-  <section id="seccion-reportes">
+  <section id="seccion-compras" class="solo-dueno">
+    <div class="section-title"><h2>Compras y proveedores</h2><span class="hint">Entrada de mercadería y cuentas por pagar</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="field"><label for="compra-proveedor">Proveedor</label><input type="text" id="compra-proveedor" placeholder="Ej: Distribuidora Central" list="lista-proveedores"><datalist id="lista-proveedores"></datalist></div>
+        <div class="field"><label for="compra-proveedor-telefono">Teléfono proveedor</label><input type="tel" id="compra-proveedor-telefono" placeholder="Opcional"></div>
+        <div class="field" style="flex:2 1 200px;"><label for="compra-producto">Producto</label><select id="compra-producto"></select></div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <div class="field"><label for="compra-cantidad">Cantidad que entra</label><input type="number" id="compra-cantidad" min="1" value="1"></div>
+        <div class="field"><label for="compra-costo">Costo por unidad ($)</label><input type="number" id="compra-costo" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label for="compra-pagado">Pagado ahora ($)</label><input type="number" id="compra-pagado" min="0" step="0.01" placeholder="Igual al total si pagaste todo"></div>
+        <div class="field"><label for="compra-metodo">Cómo pagaste</label><select id="compra-metodo"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></div>
+        <button class="btn-add" type="button" onclick="registrarCompra()">Registrar compra</button>
+      </div>
+      <p class="section-note">La compra suma stock y actualiza el costo promedio. <strong>No se suma como gasto del día</strong>, para no contar dos veces la mercadería: el neto sigue siendo ventas − gastos registrados. Si pagas en efectivo, sí se descuenta del efectivo esperado en caja.</p>
+      <div class="status" id="compra-status"></div>
+      <h3 style="margin-top:18px;font-size:1rem;">Cuentas por pagar e historial</h3>
+      <div id="lista-compras" style="margin-top:8px;"></div>
+      <div class="totals-line"><span>Total por pagar a proveedores</span><strong class="num" id="total-proveedores">$0.00</strong></div>
+    </div>
+  </section>
+
+  <section id="seccion-caja">
+    <div class="section-title"><h2>Caja del día</h2><span class="hint">Apertura, movimientos y arqueo</span></div>
+    <div class="card">
+      <div id="caja-resumen"></div>
+      <div class="row" style="margin-top:14px;">
+        <div class="field"><label for="caja-apertura">Dinero al abrir caja ($)</label><input type="number" id="caja-apertura" min="0" step="0.01" placeholder="0.00"></div>
+        <button class="btn-add" type="button" onclick="abrirCaja()">Abrir / actualizar apertura</button>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <div class="field"><label for="caja-movimiento-tipo">Movimiento</label><select id="caja-movimiento-tipo"><option value="retiro">Retiro de efectivo</option><option value="ingreso">Ingreso de efectivo</option></select></div>
+        <div class="field"><label for="caja-movimiento-concepto">Concepto</label><input type="text" id="caja-movimiento-concepto" placeholder="Ej: Retiro del dueño"></div>
+        <div class="field"><label for="caja-movimiento-monto">Monto ($)</label><input type="number" id="caja-movimiento-monto" min="0" step="0.01" placeholder="0.00"></div>
+        <button class="btn-ghost" type="button" onclick="agregarMovimientoCaja()">Registrar movimiento</button>
+      </div>
+      <div id="lista-caja-movimientos" style="margin-top:10px;"></div>
+      <div class="row" style="margin-top:14px;">
+        <div class="field"><label for="caja-contado">Efectivo contado al cerrar ($)</label><input type="number" id="caja-contado" min="0" step="0.01" placeholder="Cuenta el dinero físico"></div>
+        <button class="btn-add" type="button" onclick="cerrarCaja()">Hacer arqueo</button>
+      </div>
+      <p class="hint" style="margin-top:10px;">Efectivo esperado = apertura + ventas en efectivo + abonos de fiado en efectivo + ingresos − gastos de hoy − compras/abonos a proveedores pagados en efectivo − retiros. Los gastos se consideran pagados en efectivo.</p>
+    </div>
+  </section>
+
+  <section id="seccion-empleados" class="solo-dueno">
+    <div class="section-title"><h2>Empleados y modo cajero</h2><span class="hint">Opcional, para compartir el celular</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="field"><label for="empleado-nombre">Nombre</label><input type="text" id="empleado-nombre" placeholder="Ej: Juan"></div>
+        <div class="field"><label for="empleado-rol">Rol</label><select id="empleado-rol"><option value="cajero">Cajero</option><option value="dueno">Dueño</option></select></div>
+        <div class="field"><label for="empleado-pin">PIN de 4 a 8 números</label><input type="password" id="empleado-pin" inputmode="numeric" maxlength="8" placeholder="••••"></div>
+        <button class="btn-add" type="button" onclick="agregarEmpleado()">Añadir perfil</button>
+      </div>
+      <p class="section-note">El PIN se guarda con huella SHA-256 y sal, no en texto plano. Crea también un perfil de dueño con PIN: así salir del modo cajero pedirá ese PIN. Es una protección básica para el uso diario, no sustituye la contraseña de la cuenta del negocio.</p>
+      <div id="lista-empleados" style="margin-top:10px;"></div>
+    </div>
+  </section>
+
+  <section id="seccion-reportes" class="solo-dueno">
     <div class="section-title"><h2>Resumen</h2><span class="hint">Suma automática de tu historial</span></div>
     <div class="card">
       <div class="row" style="margin-bottom:6px; justify-content:space-between;">
@@ -495,7 +637,7 @@
     </div>
   </section>
 
-  <section id="seccion-historial">
+  <section id="seccion-historial" class="solo-dueno">
     <div class="section-title"><h2>Historial de días cerrados</h2><span class="hint">Últimos registros guardados</span></div>
     <div class="card" id="card-historial"><div id="lista-historial"></div></div>
   </section>
@@ -506,7 +648,7 @@
   <a href="#inicio"><span class="nav-ico">⌂</span>Inicio</a>
   <a href="#seccion-venta"><span class="nav-ico">＋</span>Vender</a>
   <a href="#seccion-inventario"><span class="nav-ico">▦</span>Inventario</a>
-  <a href="#seccion-gastos"><span class="nav-ico">$</span>Gastos</a>
+  <a href="#seccion-caja"><span class="nav-ico">$</span>Caja</a>
   <a href="#seccion-reportes"><span class="nav-ico">↗</span>Reportes</a>
 </nav>
 
@@ -547,6 +689,14 @@ let ventasHoy = [];
 let gastosHoy = [];
 let fiados = [];
 let historial = [];
+let clientes = [];
+let proveedores = [];
+let compras = [];
+let empleados = [];
+let cajaHoy = { fecha: hoyISO(), apertura: 0, abierta: false, movimientos: [], cierre: null };
+let carrito = [];
+let ultimaOperacion = null;
+let usuarioActivoId = sessionStorage.getItem('ventana_usuario_activo') || '';
 let nombreNegocio = '';
 let negociosAdmin = [];
 
@@ -567,13 +717,76 @@ function idSeguro(id, prefijo){
 }
 function normalizarIds(){
   inventario.forEach(p=>p.id=idSeguro(p.id,'p'));
-  ventasHoy.forEach(v=>v.id=idSeguro(v.id,'v'));
+  ventasHoy.forEach(v=>{ v.id=idSeguro(v.id,'v'); if(v.productoId) v.productoId=idSeguro(v.productoId,'p'); if(v.grupoId) v.grupoId=idSeguro(v.grupoId,'v'); if(v.clienteId) v.clienteId=idSeguro(v.clienteId,'c'); });
   gastosHoy.forEach(g=>g.id=idSeguro(g.id,'g'));
-  fiados.forEach(f=>{ f.id=idSeguro(f.id,'f'); if(f.ventaId) f.ventaId=idSeguro(f.ventaId,'v'); });
+  clientes.forEach(c=>c.id=idSeguro(c.id,'c'));
+  proveedores.forEach(x=>x.id=idSeguro(x.id,'pr'));
+  compras.forEach(c=>{ c.id=idSeguro(c.id,'co'); if(c.productoId) c.productoId=idSeguro(c.productoId,'p'); if(c.proveedorId) c.proveedorId=idSeguro(c.proveedorId,'pr'); });
+  empleados.forEach(e=>e.id=idSeguro(e.id,'e'));
+  fiados.forEach(f=>{ f.id=idSeguro(f.id,'f'); if(f.ventaId) f.ventaId=idSeguro(f.ventaId,'v'); if(f.grupoId) f.grupoId=idSeguro(f.grupoId,'v'); if(f.clienteId) f.clienteId=idSeguro(f.clienteId,'c'); });
 }
 function imagenSegura(url){
   const valor = String(url || '').trim();
   return /^https:\/\//i.test(valor) ? valor : '';
+}
+function numeroSeguro(valor, defecto=0){
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : defecto;
+}
+function redondearDinero(valor){ return Math.round((numeroSeguro(valor) + Number.EPSILON) * 100) / 100; }
+function fechaValida(valor){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(valor || ''))) return '';
+  const f = new Date(valor + 'T00:00:00');
+  return Number.isNaN(f.getTime()) || fechaLocalISO(f) !== valor ? '' : valor;
+}
+function telefonoInternacional(valor){
+  let tel = String(valor || '').replace(/\D/g,'');
+  if(tel.startsWith('00')) tel = tel.slice(2);
+  if(tel.length === 10 && tel.startsWith('0')) tel = '593' + tel.slice(1);
+  return tel.length >= 8 && tel.length <= 15 ? tel : '';
+}
+function codigoNormalizado(valor){ return String(valor || '').trim().toUpperCase(); }
+function saldoFiado(f){
+  if(f?.estado === 'pagado') return 0;
+  if(f?.saldo !== undefined && f?.saldo !== null) return Math.max(0, redondearDinero(f.saldo));
+  return Math.max(0, redondearDinero(f?.monto));
+}
+function normalizarDatos(){
+  inventario = (Array.isArray(inventario) ? inventario : []).filter(Boolean).map(p=>({
+    ...p,
+    nombre:String(p.nombre || 'Producto'), categoria:String(p.categoria || 'General'),
+    codigo:codigoNormalizado(p.codigo || p.sku || ''), vencimiento:fechaValida(p.vencimiento || p.fechaVencimiento || ''),
+    stock:Math.max(0, numeroSeguro(p.stock)), precio:Math.max(0, numeroSeguro(p.precio)),
+    costo:Math.max(0, numeroSeguro(p.costo)), minimo:Math.max(0, numeroSeguro(p.minimo,3)), imagen:imagenSegura(p.imagen)
+  }));
+  ventasHoy = (Array.isArray(ventasHoy) ? ventasHoy : []).filter(Boolean);
+  gastosHoy = (Array.isArray(gastosHoy) ? gastosHoy : []).filter(Boolean);
+  clientes = (Array.isArray(clientes) ? clientes : []).filter(Boolean).map(c=>({id:c.id,nombre:String(c.nombre||'Cliente'),telefono:String(c.telefono||'')}));
+  proveedores = (Array.isArray(proveedores) ? proveedores : []).filter(Boolean).map(x=>({id:x.id,nombre:String(x.nombre||'Proveedor'),telefono:String(x.telefono||'')}));
+  compras = (Array.isArray(compras) ? compras : []).filter(Boolean).map(c=>({
+    ...c, cantidad:Math.max(0,numeroSeguro(c.cantidad)), costoUnitario:Math.max(0,numeroSeguro(c.costoUnitario)),
+    total:Math.max(0,numeroSeguro(c.total)), saldo:Math.max(0,numeroSeguro(c.saldo)),
+    abonos:Array.isArray(c.abonos)?c.abonos:[]
+  }));
+  empleados = (Array.isArray(empleados) ? empleados : []).filter(Boolean).map(e=>({
+    id:e.id,nombre:String(e.nombre||'Empleado'),rol:e.rol==='dueno'?'dueno':'cajero',
+    pinSalt:String(e.pinSalt||''),pinHash:String(e.pinHash||''),activo:e.activo!==false
+  }));
+  fiados = (Array.isArray(fiados) ? fiados : []).filter(Boolean).map(f=>{
+    const abonos = Array.isArray(f.abonos) ? f.abonos : [];
+    const abonado = abonos.reduce((a,x)=>a+numeroSeguro(x.monto),0);
+    const monto = Math.max(0, numeroSeguro(f.monto));
+    return {...f, cliente:String(f.cliente||'Cliente'), telefono:String(f.telefono||''), monto,
+      saldo:f.estado==='pagado'?0:Math.max(0, redondearDinero(f.saldo ?? (monto-abonado))), abonos};
+  });
+  historial = Array.isArray(historial) ? historial : [];
+  if(!cajaHoy || typeof cajaHoy !== 'object' || cajaHoy.fecha !== hoyISO()){
+    cajaHoy = { fecha:hoyISO(), apertura:0, abierta:false, movimientos:[], cierre:null };
+  } else {
+    cajaHoy = { fecha:hoyISO(), apertura:Math.max(0,numeroSeguro(cajaHoy.apertura)), abierta:!!cajaHoy.abierta,
+      movimientos:Array.isArray(cajaHoy.movimientos)?cajaHoy.movimientos:[], cierre:cajaHoy.cierre || null };
+  }
+  normalizarIds();
 }
 function hoyLegible(){ return new Date().toLocaleDateString('es-EC', { weekday:'long', year:'numeric', month:'long', day:'numeric' }); }
 function showToast(msg){
@@ -626,10 +839,13 @@ window.recuperarClave = async function(){
 
 function actualizarEstadoConexion(){
   const banner = document.getElementById('offline-banner');
-  if(!banner) return;
-  banner.style.display = navigator.onLine ? 'none' : 'block';
+  if(banner) banner.style.display = navigator.onLine ? 'none' : 'block';
+  actualizarBannerSincronizacion();
 }
-window.addEventListener('online', actualizarEstadoConexion);
+window.addEventListener('online', async () => {
+  actualizarEstadoConexion();
+  if(uid && uid !== ADMIN_UID && localStorage.getItem(clavePendiente())) await guardarNegocio();
+});
 window.addEventListener('offline', actualizarEstadoConexion);
 actualizarEstadoConexion();
 
@@ -653,7 +869,7 @@ window.crearCuenta = async function(){
   try{
     const cred = await createUserWithEmailAndPassword(auth, correo, clave);
     await setDoc(doc(db, 'negocios', cred.user.uid), {
-      nombre, correo, inventario: [], ventasHoy: { fecha: hoyISO(), items: [] }, gastosHoy: { fecha: hoyISO(), items: [] }, fiados: [], historial: [],
+      nombre, correo, inventario: [], ventasHoy: { fecha: hoyISO(), items: [] }, gastosHoy: { fecha: hoyISO(), items: [] }, fiados: [], historial: [], clientes: [], proveedores: [], compras: [], empleados: [], cajaHoy: { fecha: hoyISO(), apertura: 0, abierta: false, movimientos: [], cierre: null },
       vencimiento: sumarDias(hoyISO(), 30)
     });
   }catch(e){
@@ -704,7 +920,7 @@ onAuthStateChanged(auth, async (user) => {
       if(!snapNegocio.exists()){
         if(modoGoogle === 'registro'){
           await setDoc(refNegocio, {
-            nombre: nombreGooglePendiente || (user.displayName || 'Mi negocio'), correo: user.email || '', inventario: [], ventasHoy: { fecha: hoyISO(), items: [] }, gastosHoy: { fecha: hoyISO(), items: [] }, fiados: [], historial: [],
+            nombre: nombreGooglePendiente || (user.displayName || 'Mi negocio'), correo: user.email || '', inventario: [], ventasHoy: { fecha: hoyISO(), items: [] }, gastosHoy: { fecha: hoyISO(), items: [] }, fiados: [], historial: [], clientes: [], proveedores: [], compras: [], empleados: [], cajaHoy: { fecha: hoyISO(), apertura: 0, abierta: false, movimientos: [], cierre: null },
             vencimiento: sumarDias(hoyISO(), 30)
           });
         } else {
@@ -865,11 +1081,17 @@ async function cargarNegocio(){
   inventario = Array.isArray(data.inventario) ? data.inventario : [];
   historial = Array.isArray(data.historial) ? data.historial : [];
   fiados = Array.isArray(data.fiados) ? data.fiados : [];
+  clientes = Array.isArray(data.clientes) ? data.clientes : [];
+  proveedores = Array.isArray(data.proveedores) ? data.proveedores : [];
+  compras = Array.isArray(data.compras) ? data.compras : [];
+  empleados = Array.isArray(data.empleados) ? data.empleados : [];
+  cajaHoy = data.cajaHoy && typeof data.cajaHoy === 'object' ? data.cajaHoy : { fecha:hoyISO(), apertura:0, abierta:false, movimientos:[], cierre:null };
   const vh = data.ventasHoy;
   ventasHoy = (vh && vh.fecha === hoyISO() && Array.isArray(vh.items)) ? vh.items : [];
   const gh = data.gastosHoy;
   gastosHoy = (gh && gh.fecha === hoyISO() && Array.isArray(gh.items)) ? gh.items : [];
-  normalizarIds();
+  aplicarPendienteLocal();
+  normalizarDatos();
   document.getElementById('negocio-nombre').textContent = nombreNegocio;
   document.getElementById('saludo-negocio').textContent = nombreNegocio ? `Hola, ${nombreNegocio}` : 'Todo tu día en una sola ventana';
   let vencimiento = data.vencimiento;
@@ -879,19 +1101,57 @@ async function cargarNegocio(){
   }
   revisarVencimiento(vencimiento);
   renderTodo();
+  if(navigator.onLine && localStorage.getItem(clavePendiente())) await guardarNegocio();
 }
 
-async function guardarNegocio(){
+function clavePendiente(){ return 'ventana_pendiente_' + (uid || 'sin-usuario'); }
+function datosNegocio(){
+  return { nombre:nombreNegocio, inventario, ventasHoy:{fecha:hoyISO(),items:ventasHoy},
+    gastosHoy:{fecha:hoyISO(),items:gastosHoy}, fiados, historial, clientes, proveedores, compras, empleados, cajaHoy };
+}
+function actualizarBannerSincronizacion(){
+  const banner = document.getElementById('sync-banner');
+  if(!banner) return;
+  const pendiente = uid && localStorage.getItem(clavePendiente());
+  banner.style.display = pendiente ? 'block' : 'none';
+  banner.textContent = pendiente ? '⚠️ Hay cambios guardados en este celular esperando conexión. Se intentará sincronizar automáticamente; no borres los datos del navegador.' : '';
+}
+function aplicarPendienteLocal(){
   try{
-    await setDoc(doc(db, 'negocios', uid), {
-      nombre: nombreNegocio, inventario, ventasHoy: { fecha: hoyISO(), items: ventasHoy }, gastosHoy: { fecha: hoyISO(), items: gastosHoy }, fiados, historial
-    }, { merge: true });
-  }catch(e){ showToast('No se pudo guardar (revisa tu conexión)'); }
+    const crudo = localStorage.getItem(clavePendiente());
+    if(!crudo) return;
+    const pendiente = JSON.parse(crudo);
+    const d = pendiente?.datos;
+    if(!d || typeof d !== 'object') return;
+    nombreNegocio = d.nombre || nombreNegocio;
+    inventario = Array.isArray(d.inventario) ? d.inventario : inventario;
+    historial = Array.isArray(d.historial) ? d.historial : historial;
+    fiados = Array.isArray(d.fiados) ? d.fiados : fiados;
+    clientes = Array.isArray(d.clientes) ? d.clientes : clientes;
+    proveedores = Array.isArray(d.proveedores) ? d.proveedores : proveedores;
+    compras = Array.isArray(d.compras) ? d.compras : compras;
+    empleados = Array.isArray(d.empleados) ? d.empleados : empleados;
+    cajaHoy = d.cajaHoy || cajaHoy;
+    if(d.ventasHoy?.fecha === hoyISO() && Array.isArray(d.ventasHoy.items)) ventasHoy = d.ventasHoy.items;
+    if(d.gastosHoy?.fecha === hoyISO() && Array.isArray(d.gastosHoy.items)) gastosHoy = d.gastosHoy.items;
+  }catch(e){ /* Una copia dañada no debe impedir cargar la nube. */ }
+}
+async function guardarNegocio(){
+  const datos = datosNegocio();
+  try{
+    if(!navigator.onLine) throw new Error('sin-conexion');
+    await setDoc(doc(db, 'negocios', uid), datos, { merge:true });
+    localStorage.removeItem(clavePendiente());
+  }catch(e){
+    try{ localStorage.setItem(clavePendiente(), JSON.stringify({guardadoEl:new Date().toISOString(), datos})); }catch(err){}
+    showToast('Sin conexión: cambios guardados en este celular, pendientes de sincronizar');
+  }
+  actualizarBannerSincronizacion();
 }
 
 let periodoActivo = 'semana';
 
-function renderTodo(){ renderInventario(); renderSelectProductos(); renderVentaRapida(); renderVentasHoy(); renderGastos(); renderFiados(); renderHistorial(); renderReporte(); renderStats(); }
+function renderTodo(){ aplicarPermisos(); renderUsuarios(); renderInventario(); renderSelectProductos(); renderSelectClientes(); renderSelectCompras(); renderVentaRapida(); renderCarrito(); renderVentasHoy(); renderGastos(); renderClientes(); renderFiados(); renderCompras(); renderCaja(); renderEmpleados(); renderHistorial(); renderReporte(); renderStats(); actualizarBannerSincronizacion(); }
 
 // Ícono (emoji) según el nombre del producto. No pesa nada y no necesita internet.
 const ICONOS = [
@@ -932,14 +1192,27 @@ function renderStats(){
   const t = totalesHoy();
   const pocos = inventario.filter(p => Number(p.stock||0) <= Number(p.minimo ?? 3)).length;
   const valorInventario = inventario.reduce((a,p)=>a + Number(p.stock||0) * Number(p.precio||0),0);
-  const porCobrar = fiados.filter(f => f.estado !== 'pagado').reduce((a,f)=>a+Number(f.monto||0),0);
+  const porCobrar = fiados.reduce((a,f)=>a+saldoFiado(f),0);
+  const vencimientos = inventario.filter(p=>estadoVencimiento(p)!=='ok').length;
+  if(esCajero()){
+    cont.innerHTML = `
+    <div class="stat verde"><div class="ico">💰</div><div class="val num">${money(t.ventas)}</div><div class="lbl">Vendido hoy</div></div>
+    <div class="stat terracota"><div class="ico">🛍️</div><div class="val num">${t.unidades}</div><div class="lbl">Unidades hoy</div></div>
+    <div class="stat ${pocos ? 'alerta' : 'verde'}"><div class="ico">${pocos ? '⚠️' : '✅'}</div><div class="val num">${pocos}</div><div class="lbl">${pocos ? 'Con poco stock' : 'Stock al día'}</div></div>
+    <div class="stat terracota"><div class="ico">🧾</div><div class="val num">${money(porCobrar)}</div><div class="lbl">Fiados por cobrar</div></div>
+    <div class="stat ${vencimientos ? 'alerta' : 'verde'}"><div class="ico">📅</div><div class="val num">${vencimientos}</div><div class="lbl">Vencidos / por vencer</div></div>
+    <div class="stat terracota"><div class="ico">💵</div><div class="val num">${money(efectivoEsperadoCaja())}</div><div class="lbl">Efectivo esperado en caja</div></div>`;
+    return;
+  }
   cont.innerHTML = `
     <div class="stat verde"><div class="ico">💰</div><div class="val num">${money(t.ventas)}</div><div class="lbl">Vendido hoy</div></div>
     <div class="stat ${t.neto < 0 ? 'alerta' : 'verde'}"><div class="ico">📈</div><div class="val num">${money(t.neto)}</div><div class="lbl">Neto hoy</div></div>
     <div class="stat terracota"><div class="ico">🛍️</div><div class="val num">${t.unidades}</div><div class="lbl">Unidades hoy</div></div>
     <div class="stat ${pocos ? 'alerta' : 'verde'}"><div class="ico">${pocos ? '⚠️' : '✅'}</div><div class="val num">${pocos}</div><div class="lbl">${pocos ? 'Con poco stock' : 'Stock al día'}</div></div>
     <div class="stat terracota"><div class="ico">🧾</div><div class="val num">${money(porCobrar)}</div><div class="lbl">Fiados por cobrar</div></div>
-    <div class="stat verde"><div class="ico">📦</div><div class="val num">${money(valorInventario)}</div><div class="lbl">Valor del inventario</div></div>`;
+    <div class="stat verde"><div class="ico">📦</div><div class="val num">${money(valorInventario)}</div><div class="lbl">Valor del inventario</div></div>
+    <div class="stat ${vencimientos ? 'alerta' : 'verde'}"><div class="ico">📅</div><div class="val num">${vencimientos}</div><div class="lbl">Vencidos / por vencer</div></div>
+    <div class="stat terracota"><div class="ico">💵</div><div class="val num">${money(efectivoEsperadoCaja())}</div><div class="lbl">Efectivo esperado en caja</div></div>`;
 }
 
 window.cambiarPeriodo = function(periodo){
@@ -1096,8 +1369,189 @@ function visualProducto(p, clase='prod-chip'){
   return img ? `<img class="prod-thumb" src="${escapeHtml(img)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="${clase}">${iconoProducto(p.nombre)}</span>`;
 }
 
+function diasParaVencer(p){
+  const fecha = fechaValida(p?.vencimiento || '');
+  if(!fecha) return null;
+  return Math.round((new Date(fecha+'T00:00:00') - new Date(hoyISO()+'T00:00:00'))/86400000);
+}
+function estadoVencimiento(p){
+  const dias = diasParaVencer(p);
+  if(dias === null) return 'sin-fecha';
+  if(dias < 0) return 'vencido';
+  if(dias <= 7) return 'por-vencer';
+  return 'ok';
+}
+function textoVencimiento(p){
+  const dias = diasParaVencer(p);
+  if(dias === null) return '';
+  if(dias < 0) return `<div class="vencido">Venció hace ${Math.abs(dias)} día(s) (${escapeHtml(p.vencimiento)})</div>`;
+  if(dias === 0) return `<div class="por-vencer">Vence hoy (${escapeHtml(p.vencimiento)})</div>`;
+  if(dias <= 7) return `<div class="por-vencer">Vence en ${dias} día(s) (${escapeHtml(p.vencimiento)})</div>`;
+  return `<div class="hint">Vence ${escapeHtml(p.vencimiento)}</div>`;
+}
+function renderAlertasVencimiento(){
+  const cont = document.getElementById('alertas-vencimiento');
+  if(!cont) return;
+  const vencidos = inventario.filter(p=>estadoVencimiento(p)==='vencido');
+  const proximos = inventario.filter(p=>estadoVencimiento(p)==='por-vencer');
+  if(!vencidos.length && !proximos.length){ cont.innerHTML=''; return; }
+  cont.innerHTML = `<div class="alert-box ${vencidos.length?'':'warn'}"><strong>📅 Revisa vencimientos:</strong> ${vencidos.length} vencido(s) y ${proximos.length} por vencer en 7 días. ${[...vencidos,...proximos].slice(0,5).map(p=>escapeHtml(p.nombre)).join(', ')}${vencidos.length+proximos.length>5?'…':''}</div>`;
+}
+
+let escaneoActivo = null;
+async function detenerEscaneoInterno(){
+  if(!escaneoActivo) return;
+  escaneoActivo.detener = true;
+  escaneoActivo.stream?.getTracks().forEach(t=>t.stop());
+  document.getElementById('scanner-'+escaneoActivo.contexto)?.style.setProperty('display','none');
+  escaneoActivo = null;
+}
+window.detenerEscaneo = function(){ detenerEscaneoInterno(); }
+window.iniciarEscaneo = async function(contexto){
+  await detenerEscaneoInterno();
+  const caja = document.getElementById('scanner-'+contexto);
+  const video = document.getElementById('scanner-video-'+contexto);
+  if(!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia){
+    showToast('Este navegador no permite escanear con cámara. Escribe el código o usa un lector tipo teclado.');
+    document.getElementById(contexto==='venta' ? 'venta-buscar' : 'prod-codigo')?.focus();
+    return;
+  }
+  try{
+    const formatos = await BarcodeDetector.getSupportedFormats();
+    const conocidos=['aztec','code_128','code_39','code_93','codabar','data_matrix','ean_13','ean_8','itf','pdf417','qr_code','upc_a','upc_e'];
+    const detector = new BarcodeDetector({formats:formats.filter(f=>conocidos.includes(f))});
+    const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false});
+    escaneoActivo = {contexto, stream, detener:false};
+    caja.style.display = 'block';
+    video.srcObject = stream;
+    await video.play();
+    const revisar = async () => {
+      if(!escaneoActivo || escaneoActivo.detener) return;
+      try{
+        const codigos = await detector.detect(video);
+        const codigo = codigoNormalizado(codigos?.[0]?.rawValue || '');
+        if(codigo){
+          await detenerEscaneoInterno();
+          procesarCodigoEscaneado(codigo, contexto);
+          return;
+        }
+      }catch(e){ /* Sigue intentando mientras la cámara esté abierta. */ }
+      requestAnimationFrame(revisar);
+    };
+    requestAnimationFrame(revisar);
+  }catch(e){
+    showToast('No se pudo abrir la cámara. Revisa el permiso o escribe el código manualmente.');
+    await detenerEscaneoInterno();
+  }
+}
+function procesarCodigoEscaneado(codigo, contexto){
+  const prod = inventario.find(p=>codigoNormalizado(p.codigo)===codigo);
+  if(contexto === 'venta'){
+    document.getElementById('venta-buscar').value = codigo;
+    if(prod){ agregarAlCarrito(prod.id,1); showToast('Agregado al carrito: '+prod.nombre); }
+    else showToast('Código no encontrado en inventario: '+codigo);
+    renderVentaRapida();
+  } else {
+    document.getElementById('prod-codigo').value = codigo;
+    document.getElementById('buscar-producto').value = codigo;
+    renderInventario();
+    if(prod) showToast('Ya existe: '+prod.nombre);
+    else { document.getElementById('prod-nombre').focus(); showToast('Código listo. Completa el producto nuevo.'); }
+  }
+}
+window.buscarCodigoVenta = function(){
+  const codigo = codigoNormalizado(document.getElementById('venta-buscar').value);
+  if(!codigo) return;
+  const prod = inventario.find(p=>codigoNormalizado(p.codigo)===codigo);
+  if(prod){ agregarAlCarrito(prod.id,1); document.getElementById('venta-buscar').value=''; renderVentaRapida(); }
+  else showToast('No encontré un producto con ese código. Revisa la búsqueda por nombre.');
+}
+
+window.descargarPlantillaInventario = function(){
+  const csv = 'nombre,codigo,categoria,stock,precio,costo,stockMinimo,vencimiento,imagen\n' +
+    '"Leche 1L","7501234567890","Abarrotes",24,1.25,0.95,6,2026-12-31,""\n' +
+    '"Pan dulce","","Comida",30,0.50,0.30,8,,""\n';
+  descargarArchivo('ventana-plantilla-inventario.csv','\ufeff'+csv,'text/csv;charset=utf-8');
+}
+function valorImportado(fila, claves){
+  for(const clave of claves){
+    if(fila[clave] !== undefined && String(fila[clave]).trim() !== '') return fila[clave];
+  }
+  return '';
+}
+window.importarInventario = async function(event){
+  const archivo = event.target.files?.[0];
+  event.target.value = '';
+  const status = document.getElementById('importar-inventario-status');
+  if(!archivo) return;
+  if(esCajero()){ showToast('El cajero no puede importar inventario'); return; }
+  try{
+    if(typeof XLSX === 'undefined') throw new Error('sin-xlsx');
+    const libro = XLSX.read(await archivo.arrayBuffer(), {type:'array', cellDates:true});
+    const hoja = libro.Sheets[libro.SheetNames[0]];
+    const filasCrudas = XLSX.utils.sheet_to_json(hoja,{defval:'',raw:true});
+    let creados=0, actualizados=0;
+    const errores=[];
+    filasCrudas.forEach((cruda, indice)=>{
+      const fila={};
+      Object.entries(cruda).forEach(([k,v])=>{
+        const clave=normalizarTexto(k).replace(/[^a-z0-9]/g,'');
+        fila[clave]=typeof v==='string'?v.trim():v;
+      });
+      const nombre=String(valorImportado(fila,['nombre','producto','descripcion'])||'').trim();
+      const codigo=codigoNormalizado(valorImportado(fila,['codigo','codigodebarras','sku','barcode']));
+      if(!nombre){ if(Object.values(fila).some(v=>String(v).trim())) errores.push(`Fila ${indice+2}: falta nombre`); return; }
+      const stockTxt=valorImportado(fila,['stock','existencia','cantidad','inventario']);
+      const precioTxt=valorImportado(fila,['precio','precioventa','venta']);
+      const costoTxt=valorImportado(fila,['costo','preciocosto','compra']);
+      const minimoTxt=valorImportado(fila,['stockminimo','minimo','alertastock']);
+      const vencCrudo=valorImportado(fila,['vencimiento','fechavencimiento','caducidad']);
+      const vencTxt=vencCrudo instanceof Date ? fechaLocalISO(vencCrudo)
+        : (typeof vencCrudo==='number' && vencCrudo>20000 ? fechaLocalISO(new Date(Math.round((vencCrudo-25569)*86400000))) : String(vencCrudo||'').slice(0,10));
+      const stock=stockTxt==='' ? null : Number(String(stockTxt).replace(',','.'));
+      const precio=precioTxt==='' ? null : Number(String(precioTxt).replace(',','.'));
+      const costo=costoTxt==='' ? null : Number(String(costoTxt).replace(',','.'));
+      const minimo=minimoTxt==='' ? null : Number(String(minimoTxt).replace(',','.'));
+      if([stock,precio,costo,minimo].some(v=>v!==null && (!Number.isFinite(v)||v<0))){
+        errores.push(`Fila ${indice+2}: número inválido`); return;
+      }
+      if(vencTxt && !fechaValida(vencTxt)){ errores.push(`Fila ${indice+2}: vencimiento inválido, usa AAAA-MM-DD`); return; }
+      let prod = codigo ? inventario.find(p=>codigoNormalizado(p.codigo)===codigo) : null;
+      if(!prod) prod = inventario.find(p=>normalizarTexto(p.nombre)===normalizarTexto(nombre));
+      const duplicadoCodigo = codigo && inventario.some(p=>p!==prod && codigoNormalizado(p.codigo)===codigo);
+      if(duplicadoCodigo){ errores.push(`Fila ${indice+2}: código duplicado`); return; }
+      const categoria=String(valorImportado(fila,['categoria'])||'').trim();
+      const imagen=imagenSegura(valorImportado(fila,['imagen','foto','urlimagen']));
+      if(prod){
+        prod.nombre=nombre;
+        if(codigo) prod.codigo=codigo;
+        if(categoria) prod.categoria=categoria;
+        if(stock!==null) prod.stock=stock;
+        if(precio!==null) prod.precio=precio;
+        if(costo!==null) prod.costo=costo;
+        if(minimo!==null) prod.minimo=minimo;
+        if(vencTxt) prod.vencimiento=vencTxt;
+        if(imagen) prod.imagen=imagen;
+        actualizados++;
+      } else {
+        inventario.push({id:'p'+Date.now()+indice,nombre,codigo,categoria:categoria||'General',stock:stock??0,precio:precio??0,costo:costo??0,minimo:minimo??3,vencimiento:vencTxt,imagen});
+        creados++;
+      }
+    });
+    normalizarDatos();
+    await guardarNegocio();
+    renderTodo();
+    status.className='status'+(errores.length?' error':'');
+    status.textContent=`Importación lista: ${creados} nuevo(s), ${actualizados} actualizado(s). El stock importado reemplaza el stock actual de cada producto.${errores.length?' Errores: '+errores.slice(0,6).join(' · '):''}`;
+  }catch(e){
+    status.className='status error';
+    status.textContent='No se pudo importar. Usa la plantilla CSV o un Excel con las mismas columnas.';
+  }
+}
+
 function renderInventario(){
   renderFiltroCategorias();
+  renderAlertasVencimiento();
   const tbody = document.getElementById('tabla-inventario');
   const resumen = document.getElementById('inventario-resumen');
   if(inventario.length === 0){
@@ -1108,11 +1562,18 @@ function renderInventario(){
   const buscar = normalizarTexto(document.getElementById('buscar-producto')?.value || '');
   const categoria = document.getElementById('filtro-categoria')?.value || '';
   const orden = document.getElementById('orden-inventario')?.value || 'nombre';
-  let productos = inventario.filter(p => (!buscar || normalizarTexto(p.nombre).includes(buscar)) && (!categoria || (p.categoria || 'General') === categoria));
+  const filtroVenc = document.getElementById('filtro-vencimiento')?.value || '';
+  let productos = inventario.filter(p => {
+    const coincideTexto = !buscar || normalizarTexto(p.nombre).includes(buscar) || codigoNormalizado(p.codigo).includes(buscar.toUpperCase());
+    const estado = estadoVencimiento(p);
+    const coincideVenc = !filtroVenc || (filtroVenc==='vencidos' && estado==='vencido') || (filtroVenc==='por-vencer' && estado==='por-vencer') || (filtroVenc==='sin-fecha' && estado==='sin-fecha');
+    return coincideTexto && (!categoria || (p.categoria || 'General') === categoria) && coincideVenc;
+  });
   productos = [...productos].sort((a,b)=>{
     if(orden==='stock') return Number(a.stock||0)-Number(b.stock||0);
     if(orden==='precio') return Number(b.precio||0)-Number(a.precio||0);
     if(orden==='valor') return Number(b.stock||0)*Number(b.precio||0)-Number(a.stock||0)*Number(a.precio||0);
+    if(orden==='vencimiento') return String(a.vencimiento||'9999-12-31').localeCompare(String(b.vencimiento||'9999-12-31'));
     return String(a.nombre).localeCompare(String(b.nombre),'es');
   });
   const valorTotal = inventario.reduce((a,p)=>a+Number(p.stock||0)*Number(p.precio||0),0);
@@ -1129,6 +1590,8 @@ function renderInventario(){
         <div class="row">
           <div class="field"><label>Producto</label><input type="text" id="edit-nombre-${p.id}" value="${escapeHtml(p.nombre)}"></div>
           <div class="field"><label>Categoría</label><input type="text" id="edit-categoria-${p.id}" value="${escapeHtml(p.categoria || 'General')}"></div>
+          <div class="field"><label>Código / SKU</label><input type="text" id="edit-codigo-${p.id}" value="${escapeHtml(p.codigo || '')}"></div>
+          <div class="field"><label>Vence el</label><input type="date" id="edit-vencimiento-${p.id}" value="${escapeHtml(p.vencimiento || '')}"></div>
           <div class="field" style="flex:0 1 100px;"><label>Stock</label><input type="number" id="edit-stock-${p.id}" value="${Number(p.stock||0)}" min="0"></div>
           <div class="field" style="flex:0 1 100px;"><label>Precio</label><input type="number" id="edit-precio-${p.id}" value="${Number(p.precio||0)}" min="0" step="0.01"></div>
           <div class="field" style="flex:0 1 100px;"><label>Costo</label><input type="number" id="edit-costo-${p.id}" value="${Number(p.costo||0)}" min="0" step="0.01"></div>
@@ -1140,12 +1603,12 @@ function renderInventario(){
     const margen = Number(p.costo||0) > 0 ? `<div class="hint">Ganancia/u: ${money(Number(p.precio||0)-Number(p.costo||0))}</div>` : '';
     return `
     <tr>
-      <td><div class="prod-nombre-cell">${visualProducto(p)}<span>${escapeHtml(p.nombre)}${margen}</span></div></td>
+      <td><div class="prod-nombre-cell">${visualProducto(p)}<span>${escapeHtml(p.nombre)}${p.codigo?`<div class="hint">Código: ${escapeHtml(p.codigo)}</div>`:''}${textoVencimiento(p)}${margen}</span></div></td>
       <td class="hide-mobile"><span class="badge categoria">${escapeHtml(p.categoria || 'General')}</span></td>
       <td class="num ${Number(p.stock||0) <= minimo ? 'low-stock' : ''}">${Number(p.stock||0)}${Number(p.stock||0) <= minimo ? '<div class="hint">poco stock</div>' : ''}</td>
       <td class="num">${money(p.precio)}</td>
       <td class="num hide-mobile">${money(Number(p.stock||0)*Number(p.precio||0))}</td>
-      <td><div class="mini-actions"><button class="btn-mini" onclick="reponerProducto('${p.id}')">+ stock</button><button class="btn-mini" onclick="editarProducto('${p.id}')">editar</button><button class="btn-mini warn" onclick="eliminarProducto('${p.id}')">quitar</button></div></td>
+      <td><div class="mini-actions solo-dueno"><button class="btn-mini" onclick="reponerProducto('${p.id}')">+ stock</button><button class="btn-mini" onclick="editarProducto('${p.id}')">editar</button><button class="btn-mini warn" onclick="eliminarProducto('${p.id}')">quitar</button></div></td>
     </tr>`;
   }).join('');
 }
@@ -1156,14 +1619,18 @@ window.cancelarEdicionProducto = function(){ editandoProductoId = null; renderIn
 window.guardarEdicionProducto = async function(id){
   const nombre = document.getElementById('edit-nombre-'+id).value.trim();
   const categoria = document.getElementById('edit-categoria-'+id).value.trim() || 'General';
+  const codigo = codigoNormalizado(document.getElementById('edit-codigo-'+id).value);
+  const vencimiento = fechaValida(document.getElementById('edit-vencimiento-'+id).value);
   const stock = parseInt(document.getElementById('edit-stock-'+id).value, 10);
   const precio = parseFloat(document.getElementById('edit-precio-'+id).value);
   const costo = parseFloat(document.getElementById('edit-costo-'+id).value) || 0;
   const minimo = parseInt(document.getElementById('edit-minimo-'+id).value, 10);
   const imagen = imagenSegura(document.getElementById('edit-imagen-'+id).value);
+  if(esCajero()){ showToast('El cajero no puede editar inventario'); return; }
   if(!nombre || isNaN(stock) || isNaN(precio) || stock < 0 || precio < 0 || costo < 0 || isNaN(minimo) || minimo < 0){ showToast('Completa nombre, stock y precio válidos'); return; }
+  if(codigo && inventario.some(p=>p.id!==id && codigoNormalizado(p.codigo)===codigo)){ showToast('Ese código ya pertenece a otro producto'); return; }
   const prod = inventario.find(p => p.id === id);
-  if(prod) Object.assign(prod, {nombre, categoria, stock, precio, costo, minimo, imagen});
+  if(prod) Object.assign(prod, {nombre, categoria, codigo, vencimiento, stock, precio, costo, minimo, imagen});
   editandoProductoId = null;
   await guardarNegocio();
   renderTodo();
@@ -1171,6 +1638,7 @@ window.guardarEdicionProducto = async function(id){
 }
 
 window.reponerProducto = async function(id){
+  if(esCajero()){ showToast('El cajero no puede cambiar el stock'); return; }
   const prod = inventario.find(p => p.id === id);
   if(!prod) return;
   const cantidad = parseInt(prompt(`¿Cuántas unidades vas a agregar a ${prod.nombre}?`, '10'), 10);
@@ -1194,22 +1662,85 @@ function renderVentaRapida(){
   const cont = document.getElementById('venta-rapida');
   if(!cont) return;
   if(inventario.length === 0){
-    cont.innerHTML = '<p class="hint">Cuando agregues productos, aquí podrás venderlos con un toque.</p>';
+    cont.innerHTML = '<p class="hint">Cuando agregues productos, aquí podrás agregarlos al carrito con un toque.</p>';
     return;
   }
-  cont.innerHTML = [...inventario].sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es')).map(p=>{
+  const buscar = normalizarTexto(document.getElementById('venta-buscar')?.value || '');
+  const productos = [...inventario]
+    .filter(p=>!buscar || normalizarTexto(p.nombre).includes(buscar) || codigoNormalizado(p.codigo).includes(buscar.toUpperCase()))
+    .sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+  cont.innerHTML = productos.length ? productos.map(p=>{
     const img = imagenSegura(p.imagen);
     const visual = img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="quick-icon">${iconoProducto(p.nombre)}</span>`;
-    return `<button type="button" class="quick-product" ${Number(p.stock||0)<=0?'disabled':''} onclick="ventaRapida('${p.id}')" aria-label="Vender ${escapeHtml(p.nombre)}">
-      ${visual}<strong>${escapeHtml(p.nombre)}</strong><span>${money(p.precio)} · Stock ${Number(p.stock||0)}</span><span>${Number(p.stock||0)>0?'Tocar para vender 1':'Sin stock'}</span>
+    const enCarrito = carrito.find(x=>x.productoId===p.id)?.cantidad || 0;
+    return `<button type="button" class="quick-product" ${Number(p.stock||0)<=enCarrito?'disabled':''} onclick="ventaRapida('${p.id}')" aria-label="Agregar ${escapeHtml(p.nombre)} al carrito">
+      ${visual}<strong>${escapeHtml(p.nombre)}</strong><span>${money(p.precio)} · Stock ${Number(p.stock||0)}</span><span>${enCarrito?`En carrito: ${enCarrito} · `:''}${Number(p.stock||0)>enCarrito?'Tocar para agregar':'Sin stock disponible'}</span>
     </button>`;
-  }).join('');
+  }).join('') : '<p class="hint">No se encontraron productos con esa búsqueda.</p>';
 }
 
-window.ventaRapida = async function(id){
-  document.getElementById('venta-producto').value = id;
-  document.getElementById('venta-cantidad').value = 1;
-  await registrarVenta();
+window.agregarAlCarrito = function(id, cantidad=1){
+  const prod = inventario.find(p=>p.id===id);
+  const cant = Math.floor(Number(cantidad));
+  if(!prod || !cant || cant<=0){ showToast('Elige un producto y una cantidad válida'); return false; }
+  const linea = carrito.find(x=>x.productoId===id);
+  const totalPedido = (linea?.cantidad || 0) + cant;
+  if(totalPedido > Number(prod.stock||0)){ showToast(`Solo quedan ${prod.stock} unidades de ${prod.nombre}`); return false; }
+  if(linea) linea.cantidad = totalPedido;
+  else carrito.push({productoId:id,cantidad:cant});
+  renderCarrito(); renderVentaRapida();
+  return true;
+}
+window.agregarSeleccionAlCarrito = function(){
+  const id=document.getElementById('venta-producto').value;
+  const cantidad=parseInt(document.getElementById('venta-cantidad').value,10);
+  if(agregarAlCarrito(id,cantidad)) document.getElementById('venta-cantidad').value=1;
+}
+window.ventaRapida = function(id){ agregarAlCarrito(id,1); }
+window.cambiarCantidadCarrito = function(id, cambio){
+  const linea=carrito.find(x=>x.productoId===id);
+  const prod=inventario.find(p=>p.id===id);
+  if(!linea || !prod) return;
+  const nueva=linea.cantidad+Number(cambio);
+  if(nueva<=0) carrito=carrito.filter(x=>x.productoId!==id);
+  else if(nueva>Number(prod.stock||0)){ showToast(`Solo quedan ${prod.stock} unidades de ${prod.nombre}`); return; }
+  else linea.cantidad=nueva;
+  renderCarrito(); renderVentaRapida();
+}
+window.quitarDelCarrito = function(id){ carrito=carrito.filter(x=>x.productoId!==id); renderCarrito(); renderVentaRapida(); }
+function totalesCarrito(){
+  const lineas=carrito.map(linea=>{
+    const prod=inventario.find(p=>p.id===linea.productoId);
+    if(!prod) return null;
+    const subtotal=redondearDinero(Number(prod.precio||0)*linea.cantidad);
+    return {...linea,prod,subtotal};
+  }).filter(Boolean);
+  const subtotal=redondearDinero(lineas.reduce((a,x)=>a+x.subtotal,0));
+  const tipo=document.getElementById('venta-descuento-tipo')?.value || 'porcentaje';
+  const valor=Math.max(0,numeroSeguro(document.getElementById('venta-descuento')?.value));
+  let descuento=tipo==='porcentaje' ? subtotal*Math.min(valor,100)/100 : Math.min(valor,subtotal);
+  descuento=redondearDinero(descuento);
+  const total=redondearDinero(subtotal-descuento);
+  const recibido=Math.max(0,numeroSeguro(document.getElementById('venta-recibido')?.value));
+  return {lineas,subtotal,descuento,total,recibido,vuelto:redondearDinero(Math.max(0,recibido-total))};
+}
+function renderCarrito(){
+  const cont=document.getElementById('carrito-lista');
+  const totales=document.getElementById('carrito-totales');
+  if(!cont || !totales) return;
+  const t=totalesCarrito();
+  cont.innerHTML=t.lineas.length ? t.lineas.map(x=>`
+    <div class="cart-row">
+      <div class="list-main"><strong>${escapeHtml(x.prod.nombre)}</strong><span>${money(x.prod.precio)} c/u${x.prod.codigo?' · '+escapeHtml(x.prod.codigo):''}</span></div>
+      <div class="qty-controls"><button type="button" onclick="cambiarCantidadCarrito('${x.prod.id}',-1)" aria-label="Quitar uno">−</button><strong class="num">${x.cantidad}</strong><button type="button" onclick="cambiarCantidadCarrito('${x.prod.id}',1)" aria-label="Agregar uno">+</button><button class="btn-mini warn" type="button" onclick="quitarDelCarrito('${x.prod.id}')">quitar</button></div>
+      <strong class="num cart-subtotal">${money(x.subtotal)}</strong>
+    </div>`).join('') : '<p class="hint" style="padding:12px 0;">El carrito está vacío. Busca, escanea o toca un producto.</p>';
+  totales.innerHTML=`
+    <div class="summary-row"><span>Subtotal</span><span class="num">${money(t.subtotal)}</span></div>
+    <div class="summary-row"><span>Descuento</span><span class="num">− ${money(t.descuento)}</span></div>
+    <div class="summary-row total"><span>Total a cobrar</span><span class="num">${money(t.total)}</span></div>`;
+  const vuelto=document.getElementById('venta-vuelto');
+  if(vuelto) vuelto.textContent=money(t.vuelto);
 }
 
 let editandoVentaIndex = null;
@@ -1241,10 +1772,11 @@ function renderVentasHoy(){
         </td></tr>`;
       }
       const pago = v.pago || 'Efectivo';
-      const cliente = v.cliente ? `<div class="hint">${escapeHtml(v.cliente)}${v.hora ? ' · ' + escapeHtml(v.hora) : ''}</div>` : (v.hora ? `<div class="hint">${escapeHtml(v.hora)}</div>` : '');
+      const detalleVenta=[v.cliente,v.cajero?'Cajero: '+v.cajero:'',v.hora].filter(Boolean).join(' · ');
+      const cliente = detalleVenta ? `<div class="hint">${escapeHtml(detalleVenta)}</div>` : '';
       return `
       <tr><td>${escapeHtml(v.nombre)}${cliente}</td><td class="num">${Number(v.cantidad||0)}</td><td class="num hide-mobile">${money(v.precio)}</td><td><span class="badge ${clasePago(pago)}">${escapeHtml(pago)}</span></td><td class="num">${money(v.subtotal)}</td>
-      <td><div class="mini-actions"><button class="btn-mini" onclick="editarVenta(${i})">editar</button><button class="btn-mini warn" onclick="quitarVenta(${i})">deshacer</button></div></td></tr>`;
+      <td><div class="mini-actions solo-dueno"><button class="btn-mini" onclick="editarVenta(${i})">editar</button><button class="btn-mini warn" onclick="quitarVenta(${i})">deshacer</button></div></td></tr>`;
     }).join('');
   }
   const t = totalesHoy();
@@ -1261,16 +1793,21 @@ window.editarVenta = function(index){ editandoVentaIndex = index; renderVentasHo
 window.cancelarEdicionVenta = function(){ editandoVentaIndex = null; renderVentasHoy(); }
 
 function sincronizarFiadoDeVenta(venta){
-  if(!venta?.id) return;
-  const fiado = fiados.find(f => f.ventaId === venta.id && f.estado !== 'pagado');
-  if(fiado){
-    fiado.monto = Number(venta.subtotal||0);
-    fiado.detalle = `${venta.cantidad} × ${venta.nombre}`;
-    fiado.cliente = venta.cliente || fiado.cliente || 'Cliente';
-  }
+  if(!venta) return;
+  const fiado = fiados.find(f => (venta.grupoId && f.grupoId===venta.grupoId) || (venta.id && f.ventaId===venta.id));
+  if(!fiado || fiado.estado==='pagado') return;
+  const lineas = venta.grupoId ? ventasHoy.filter(v=>v.grupoId===venta.grupoId) : [venta];
+  const total = redondearDinero(lineas.reduce((a,v)=>a+numeroSeguro(v.subtotal),0));
+  const abonado = (fiado.abonos||[]).reduce((a,x)=>a+numeroSeguro(x.monto),0);
+  fiado.monto = total;
+  fiado.saldo = Math.max(0, redondearDinero(total-abonado));
+  fiado.detalle = lineas.map(v=>`${v.cantidad} × ${v.nombre}`).join(', ');
+  fiado.cliente = venta.cliente || fiado.cliente || 'Cliente';
+  if(fiado.saldo<=0 && total>0){ fiado.estado='pagado'; fiado.fechaPago=hoyISO(); }
 }
 
 window.guardarEdicionVenta = async function(index){
+  if(esCajero()){ showToast('El cajero no puede editar ventas'); return; }
   const v = ventasHoy[index];
   const nuevaCantidad = parseInt(document.getElementById('edit-venta-cant-'+index).value, 10);
   if(!nuevaCantidad || nuevaCantidad <= 0){ showToast('Ingresa una cantidad válida'); return; }
@@ -1281,8 +1818,9 @@ window.guardarEdicionVenta = async function(index){
     return;
   }
   if(prod) prod.stock = Number(prod.stock||0) - diferencia;
+  const precioNetoUnitario = Number(v.cantidad||0) ? Number(v.subtotal||0)/Number(v.cantidad) : Number(v.precio||0);
   v.cantidad = nuevaCantidad;
-  v.subtotal = nuevaCantidad * Number(v.precio||0);
+  v.subtotal = redondearDinero(nuevaCantidad * precioNetoUnitario);
   sincronizarFiadoDeVenta(v);
   editandoVentaIndex = null;
   await guardarNegocio();
@@ -1296,7 +1834,7 @@ function renderGastos(){
   cont.innerHTML = gastosHoy.length ? gastosHoy.map((g,i)=>`
     <div class="list-row">
       <div class="list-main"><strong>${escapeHtml(g.concepto)}</strong><span>${escapeHtml(g.hora || 'Hoy')}</span></div>
-      <div style="display:flex; align-items:center; gap:8px;"><strong class="num">${money(g.monto)}</strong><button class="btn-mini warn" onclick="eliminarGasto(${i})">quitar</button></div>
+      <div style="display:flex; align-items:center; gap:8px;"><strong class="num">${money(g.monto)}</strong><button class="btn-mini warn solo-dueno" onclick="eliminarGasto(${i})">quitar</button></div>
     </div>`).join('')
     : estadoVacio('vacio-gastos', 'Sin gastos hoy', 'Anota compras, transporte u otros gastos');
   document.getElementById('total-gastos').textContent = money(totalesHoy().gastos);
@@ -1315,27 +1853,123 @@ window.agregarGasto = async function(){
 }
 
 window.eliminarGasto = async function(index){
+  if(esCajero()){ showToast('El cajero no puede borrar gastos'); return; }
   gastosHoy.splice(index,1);
   await guardarNegocio();
   renderTodo();
 }
 
+function renderSelectClientes(){
+  const sel=document.getElementById('venta-cliente-id');
+  if(!sel) return;
+  const actual=sel.value;
+  sel.innerHTML='<option value="">Sin cliente / escribir abajo</option>'+[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'))
+    .map(c=>`<option value="${escapeHtml(c.id)}">${escapeHtml(c.nombre)}${c.telefono?' · '+escapeHtml(c.telefono):''}</option>`).join('');
+  if([...sel.options].some(o=>o.value===actual)) sel.value=actual;
+}
+window.sincronizarClienteVenta=function(){
+  const cliente=clientes.find(c=>c.id===document.getElementById('venta-cliente-id').value);
+  if(cliente){
+    document.getElementById('venta-cliente').value=cliente.nombre;
+    document.getElementById('venta-cliente-telefono').value=cliente.telefono||'';
+  }
+}
+function asegurarCliente(nombre,telefono){
+  nombre=String(nombre||'').trim(); telefono=String(telefono||'').trim();
+  if(!nombre) return null;
+  let cliente=clientes.find(c=>normalizarTexto(c.nombre)===normalizarTexto(nombre) || (telefono && telefonoInternacional(c.telefono)===telefonoInternacional(telefono)));
+  if(!cliente){ cliente={id:'c'+Date.now(),nombre,telefono}; clientes.push(cliente); }
+  else if(telefono && !cliente.telefono) cliente.telefono=telefono;
+  return cliente;
+}
+window.agregarCliente=async function(){
+  const nombre=document.getElementById('cliente-nombre').value.trim();
+  const telefono=document.getElementById('cliente-telefono').value.trim();
+  if(!nombre){ showToast('Escribe el nombre del cliente'); return; }
+  if(telefono && !telefonoInternacional(telefono)){ showToast('Revisa el teléfono del cliente'); return; }
+  const antes=clientes.length;
+  asegurarCliente(nombre,telefono);
+  document.getElementById('cliente-nombre').value='';
+  document.getElementById('cliente-telefono').value='';
+  await guardarNegocio(); renderTodo();
+  showToast(clientes.length>antes?'Cliente añadido':'Ese cliente ya existía');
+}
+function saldoCliente(cliente){
+  return fiados.filter(f=>f.clienteId===cliente.id || (!f.clienteId && normalizarTexto(f.cliente)===normalizarTexto(cliente.nombre)))
+    .reduce((a,f)=>a+saldoFiado(f),0);
+}
+function enlaceWhatsapp(telefono,mensaje){
+  const tel=telefonoInternacional(telefono);
+  return tel ? `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}` : '';
+}
+function renderClientes(){
+  const cont=document.getElementById('lista-clientes');
+  if(!cont) return;
+  if(!clientes.length){ cont.innerHTML='<p class="hint">Todavía no hay clientes guardados. Se crean también al vender fiado con nombre y teléfono.</p>'; return; }
+  cont.innerHTML=[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(c=>{
+    const saldo=saldoCliente(c);
+    const link=saldo>0 ? enlaceWhatsapp(c.telefono,`Hola ${c.nombre}, te escribo de ${nombreNegocio||'la tienda'}. Tu saldo pendiente es ${money(saldo)}. ¿Podrías ayudarnos con el pago o un abono? ¡Gracias!`) : '';
+    return `<div class="list-row"><div class="list-main"><strong>${escapeHtml(c.nombre)}</strong><span>${escapeHtml(c.telefono||'Sin teléfono')} · Saldo: ${money(saldo)}</span></div>
+      <div class="mini-actions">${link?`<a class="btn-mini" href="${escapeHtml(link)}" target="_blank" rel="noopener" style="text-decoration:none;">Recordar por WhatsApp</a>`:''}<button class="btn-mini solo-dueno" onclick="eliminarCliente('${c.id}')">quitar</button></div></div>`;
+  }).join('');
+}
+window.eliminarCliente=async function(id){
+  if(esCajero()){ showToast('El cajero no puede quitar clientes'); return; }
+  const cliente=clientes.find(c=>c.id===id);
+  if(cliente && saldoCliente(cliente)>0){ showToast('No se puede quitar: este cliente todavía debe dinero'); return; }
+  if(!confirm('¿Quitar este cliente de la lista?')) return;
+  clientes=clientes.filter(c=>c.id!==id);
+  await guardarNegocio(); renderTodo();
+}
+
 function renderFiados(){
   const cont = document.getElementById('lista-fiados');
   if(!cont) return;
-  const pendientes = fiados.filter(f => f.estado !== 'pagado');
-  cont.innerHTML = pendientes.length ? pendientes.map(f=>`
-    <div class="list-row">
-      <div class="list-main"><strong>${escapeHtml(f.cliente || 'Cliente')}</strong><span>${escapeHtml(f.detalle || '')} · ${escapeHtml(f.fecha || '')}</span></div>
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;"><strong class="num">${money(f.monto)}</strong><button class="btn-mini" onclick="marcarFiadoPagado('${f.id}')">pagado</button><button class="btn-mini warn" onclick="eliminarFiado('${f.id}')">quitar</button></div>
-    </div>`).join('')
+  const pendientes = fiados.filter(f => saldoFiado(f)>0);
+  cont.innerHTML = pendientes.length ? pendientes.map(f=>{
+    const cliente=clientes.find(c=>c.id===f.clienteId);
+    const telefono=f.telefono || cliente?.telefono || '';
+    const link=enlaceWhatsapp(telefono,`Hola ${f.cliente||'cliente'}, te escribo de ${nombreNegocio||'la tienda'}. Tu saldo pendiente es ${money(saldoFiado(f))} por ${f.detalle||'tu compra'}. ¿Podrías ayudarnos con el pago o un abono? ¡Gracias!`);
+    const abonos=(f.abonos||[]).length ? `<div class="hint">Abonos: ${(f.abonos||[]).map(a=>`${money(a.monto)} (${escapeHtml(a.fecha||'')})`).join(' · ')}</div>` : '';
+    return `<div class="list-row">
+      <div class="list-main"><strong>${escapeHtml(f.cliente || 'Cliente')}</strong><span>${escapeHtml(f.detalle || '')} · ${escapeHtml(f.fecha || '')}</span>${abonos}<span>Total ${money(f.monto)} · Saldo <strong>${money(saldoFiado(f))}</strong></span></div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;"><strong class="num">${money(saldoFiado(f))}</strong>
+      <button class="btn-mini" onclick="registrarAbonoFiado('${f.id}')">abonar</button>
+      <button class="btn-mini" onclick="marcarFiadoPagado('${f.id}')">pagado total</button>
+      ${link?`<a class="btn-mini" href="${escapeHtml(link)}" target="_blank" rel="noopener" style="text-decoration:none;">WhatsApp</a>`:''}
+      <button class="btn-mini warn solo-dueno" onclick="eliminarFiado('${f.id}')">quitar</button></div>
+    </div>`;
+  }).join('')
     : estadoVacio('vacio-fiados', 'Nadie te debe', 'Los fiados pendientes aparecerán aquí');
-  document.getElementById('total-fiados').textContent = money(pendientes.reduce((a,f)=>a+Number(f.monto||0),0));
+  document.getElementById('total-fiados').textContent = money(pendientes.reduce((a,f)=>a+saldoFiado(f),0));
 }
 
+window.registrarAbonoFiado=async function(id){
+  const fiado=fiados.find(f=>f.id===id);
+  if(!fiado) return;
+  const saldo=saldoFiado(fiado);
+  const monto=parseFloat(prompt(`Saldo de ${fiado.cliente}: ${money(saldo)}. ¿Cuánto abonó?`, String(saldo)));
+  if(!monto || monto<=0) return;
+  if(monto>saldo){ showToast('El abono no puede ser mayor que el saldo'); return; }
+  const metodo=prompt('¿Cómo pagó el abono? Escribe: Efectivo, Transferencia o Tarjeta','Efectivo');
+  if(metodo===null) return;
+  const pago=['Efectivo','Transferencia','Tarjeta'].find(x=>normalizarTexto(x)===normalizarTexto(metodo||'')) || 'Efectivo';
+  fiado.abonos=Array.isArray(fiado.abonos)?fiado.abonos:[];
+  fiado.abonos.push({id:'a'+Date.now(),monto:redondearDinero(monto),pago,fecha:hoyISO(),hora:horaActual(),cajero:nombreUsuarioActivo()});
+  fiado.saldo=redondearDinero(saldo-monto);
+  if(fiado.saldo<=0){ fiado.saldo=0; fiado.estado='pagado'; fiado.fechaPago=hoyISO(); }
+  await guardarNegocio(); renderTodo();
+  showToast(fiado.estado==='pagado'?'Fiado pagado por completo':'Abono registrado. Saldo: '+money(fiado.saldo));
+}
 window.marcarFiadoPagado = async function(id){
   const fiado = fiados.find(f => f.id === id);
   if(!fiado) return;
+  const saldo=saldoFiado(fiado);
+  if(saldo>0){
+    fiado.abonos=Array.isArray(fiado.abonos)?fiado.abonos:[];
+    fiado.abonos.push({id:'a'+Date.now(),monto:saldo,pago:'Efectivo',fecha:hoyISO(),hora:horaActual(),cajero:nombreUsuarioActivo()});
+  }
+  fiado.saldo=0;
   fiado.estado = 'pagado';
   fiado.fechaPago = hoyISO();
   await guardarNegocio();
@@ -1344,6 +1978,7 @@ window.marcarFiadoPagado = async function(id){
 }
 
 window.eliminarFiado = async function(id){
+  if(esCajero()){ showToast('El cajero no puede quitar fiados'); return; }
   if(!confirm('¿Quitar este fiado de la lista?')) return;
   fiados = fiados.filter(f => f.id !== id);
   await guardarNegocio();
@@ -1355,19 +1990,24 @@ function renderHistorial(){
   if(historial.length === 0){ cont.innerHTML = estadoVacio('vacio-historial', 'Todavía no has cerrado ningún día', 'Cuando cierres el día, tu reporte quedará guardado aquí'); return; }
   const ordenado = [...historial].sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).slice(0, 30);
   cont.innerHTML = ordenado.map(d => `
-    <div class="historial-item"><div><div class="fecha">${escapeHtml(d.fechaLegible || d.fecha)}</div><div class="detalle">${escapeHtml(d.detalle || '')}</div><div class="detalle">Gastos ${money(d.totalGastos||0)} · Neto ${money(d.totalNeto ?? (Number(d.totalVentas||0)-Number(d.totalGastos||0)))}</div></div>
+    <div class="historial-item"><div><div class="fecha">${escapeHtml(d.fechaLegible || d.fecha)}</div><div class="detalle">${escapeHtml(d.detalle || '')}</div><div class="detalle">Gastos ${money(d.totalGastos||0)} · Neto ${money(d.totalNeto ?? (Number(d.totalVentas||0)-Number(d.totalGastos||0)))}${d.caja?` · Caja esperada ${money(d.caja.esperado)}${d.caja.cierre?` · Diferencia ${money(d.caja.cierre.diferencia)}`:''}`:''}</div></div>
     <div class="num" style="text-align:right;"><div><strong>${money(d.totalVentas)}</strong></div><div class="detalle">${Number(d.totalUnidades||0)} unid.</div></div></div>`).join('');
 }
 
 window.agregarProducto = async function(){
   const nombre = document.getElementById('prod-nombre').value.trim();
   const categoria = document.getElementById('prod-categoria').value || 'General';
+  const codigo = codigoNormalizado(document.getElementById('prod-codigo').value);
+  const vencimiento = fechaValida(document.getElementById('prod-vencimiento').value);
   const stock = parseInt(document.getElementById('prod-stock').value, 10);
   const precio = parseFloat(document.getElementById('prod-precio').value);
   const costo = parseFloat(document.getElementById('prod-costo').value) || 0;
   const minimo = parseInt(document.getElementById('prod-minimo').value, 10);
   const imagen = imagenSegura(document.getElementById('prod-imagen').value);
+  if(esCajero()){ showToast('El cajero no puede agregar productos'); return; }
   if(!nombre || isNaN(stock) || isNaN(precio) || stock < 0 || precio < 0 || costo < 0 || isNaN(minimo) || minimo < 0){ showToast('Completa nombre, stock y precio válidos'); return; }
+  const existentePorCodigo = codigo ? inventario.find(p=>codigoNormalizado(p.codigo)===codigo) : null;
+  if(existentePorCodigo && normalizarTexto(existentePorCodigo.nombre)!==normalizarTexto(nombre)){ showToast('Ese código ya pertenece a '+existentePorCodigo.nombre); return; }
   const existente = inventario.find(p => normalizarTexto(p.nombre) === normalizarTexto(nombre));
   if(existente){
     if(!confirm(`${existente.nombre} ya existe. ¿Quieres sumar ${stock} al stock y actualizar su precio a ${money(precio)}?`)) return;
@@ -1376,11 +2016,13 @@ window.agregarProducto = async function(){
     existente.categoria = categoria;
     if(costo) existente.costo = costo;
     existente.minimo = minimo;
+    if(codigo) existente.codigo = codigo;
+    if(vencimiento) existente.vencimiento = vencimiento;
     if(imagen) existente.imagen = imagen;
   } else {
-    inventario.push({ id: 'p' + Date.now(), nombre, categoria, stock, precio, costo, minimo, imagen });
+    inventario.push({ id: 'p' + Date.now(), nombre, codigo, vencimiento, categoria, stock, precio, costo, minimo, imagen });
   }
-  ['prod-nombre','prod-stock','prod-precio','prod-costo','prod-imagen'].forEach(id=>document.getElementById(id).value='');
+  ['prod-nombre','prod-codigo','prod-stock','prod-precio','prod-costo','prod-vencimiento','prod-imagen'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('prod-minimo').value = 3;
   await guardarNegocio();
   renderTodo();
@@ -1388,6 +2030,7 @@ window.agregarProducto = async function(){
 }
 
 window.eliminarProducto = async function(id){
+  if(esCajero()){ showToast('El cajero no puede quitar productos'); return; }
   const prod = inventario.find(p=>p.id===id);
   if(!confirm(`¿Quitar ${prod?.nombre || 'este producto'} del inventario?`)) return;
   inventario = inventario.filter(p => p.id !== id);
@@ -1395,44 +2038,363 @@ window.eliminarProducto = async function(id){
   renderTodo();
 }
 
-window.registrarVenta = async function(){
-  const id = document.getElementById('venta-producto').value;
-  const cantidad = parseInt(document.getElementById('venta-cantidad').value, 10);
-  const pago = document.getElementById('venta-pago').value || 'Efectivo';
-  const cliente = document.getElementById('venta-cliente').value.trim();
-  const status = document.getElementById('venta-status');
-  const prod = inventario.find(p => p.id === id);
-  if(!prod){ status.textContent = 'Añade primero un producto al inventario.'; return; }
-  if(!cantidad || cantidad <= 0){ status.textContent = 'Ingresa una cantidad válida.'; return; }
-  if(cantidad > Number(prod.stock||0)){ status.textContent = `Solo quedan ${prod.stock} unidades de ${prod.nombre}.`; return; }
-  if(pago === 'Fiado' && !cliente){ status.textContent = 'Escribe el nombre del cliente para registrar el fiado.'; document.getElementById('venta-cliente').focus(); return; }
-  prod.stock = Number(prod.stock||0) - cantidad;
-  const venta = { id:'v'+Date.now(), productoId: prod.id, nombre: prod.nombre, cantidad, precio: Number(prod.precio||0), costo: Number(prod.costo||0), subtotal: cantidad * Number(prod.precio||0), pago, cliente, hora: horaActual() };
-  ventasHoy.push(venta);
-  if(pago === 'Fiado'){
-    fiados.push({id:'f'+Date.now(), ventaId:venta.id, cliente, detalle:`${cantidad} × ${prod.nombre}`, monto:venta.subtotal, fecha:hoyISO(), estado:'pendiente'});
+window.cobrarCarrito = async function(){
+  const status=document.getElementById('venta-status');
+  const t=totalesCarrito();
+  const pago=document.getElementById('venta-pago').value || 'Efectivo';
+  let clienteNombre=document.getElementById('venta-cliente').value.trim();
+  let telefono=document.getElementById('venta-cliente-telefono').value.trim();
+  const clienteSeleccionado=clientes.find(c=>c.id===document.getElementById('venta-cliente-id').value);
+  if(clienteSeleccionado){ clienteNombre=clienteNombre||clienteSeleccionado.nombre; telefono=telefono||clienteSeleccionado.telefono||''; }
+  status.className='status';
+  if(!t.lineas.length){ status.textContent='Agrega al menos un producto al carrito.'; return; }
+  for(const linea of t.lineas){
+    if(linea.cantidad>Number(linea.prod.stock||0)){ status.textContent=`Solo quedan ${linea.prod.stock} unidades de ${linea.prod.nombre}.`; return; }
   }
-  status.textContent = '';
-  document.getElementById('venta-cantidad').value = 1;
-  if(pago !== 'Fiado') document.getElementById('venta-cliente').value = '';
+  if(pago==='Fiado' && !clienteNombre){ status.textContent='Escribe o elige el cliente para registrar el fiado.'; document.getElementById('venta-cliente').focus(); return; }
+  if(telefono && !telefonoInternacional(telefono)){ status.textContent='Revisa el teléfono del cliente.'; return; }
+  if(pago==='Efectivo' && t.recibido>0 && t.recibido<t.total){ status.textContent=`Faltan ${money(t.total-t.recibido)} para completar el pago.`; return; }
+  const cliente=(clienteNombre||telefono) ? asegurarCliente(clienteNombre||'Cliente',telefono) : null;
+  const grupoId='v'+Date.now();
+  const hora=horaActual();
+  const cajero=nombreUsuarioActivo();
+  let descuentoRestante=t.descuento;
+  const ventasGrupo=t.lineas.map((linea,indice)=>{
+    let descuentoLinea=indice===t.lineas.length-1 ? descuentoRestante : redondearDinero(t.descuento*(t.subtotal?linea.subtotal/t.subtotal:0));
+    descuentoLinea=Math.min(descuentoLinea,linea.subtotal);
+    descuentoRestante=redondearDinero(descuentoRestante-descuentoLinea);
+    linea.prod.stock=Number(linea.prod.stock||0)-linea.cantidad;
+    return {id:grupoId+'-'+indice,grupoId,productoId:linea.prod.id,nombre:linea.prod.nombre,codigo:linea.prod.codigo||'',
+      cantidad:linea.cantidad,precio:Number(linea.prod.precio||0),costo:Number(linea.prod.costo||0),
+      descuento:descuentoLinea,subtotal:redondearDinero(linea.subtotal-descuentoLinea),pago,
+      cliente:clienteNombre,clienteId:cliente?.id||'',telefono,hora,cajero};
+  });
+  ventasHoy.push(...ventasGrupo);
+  if(pago==='Fiado'){
+    fiados.push({id:'f'+Date.now(),grupoId,ventaId:ventasGrupo[0].id,cliente:clienteNombre,clienteId:cliente?.id||'',telefono,
+      detalle:ventasGrupo.map(v=>`${v.cantidad} × ${v.nombre}`).join(', '),monto:t.total,saldo:t.total,abonos:[],fecha:hoyISO(),estado:'pendiente',cajero});
+  }
+  ultimaOperacion={grupoId,fecha:hoyISO(),hora,pago,cliente:clienteNombre,telefono,cajero,
+    items:ventasGrupo.map(v=>({nombre:v.nombre,cantidad:v.cantidad,precio:v.precio,subtotal:v.subtotal})),
+    subtotal:t.subtotal,descuento:t.descuento,total:t.total,recibido:pago==='Efectivo'?t.recibido:0,vuelto:pago==='Efectivo'?t.vuelto:0};
+  carrito=[];
+  document.getElementById('venta-descuento').value=0;
+  document.getElementById('venta-recibido').value='';
+  document.getElementById('venta-buscar').value='';
+  if(pago!=='Fiado'){
+    document.getElementById('venta-cliente').value='';
+    document.getElementById('venta-cliente-telefono').value='';
+    document.getElementById('venta-cliente-id').value='';
+  }
+  status.textContent='';
   await guardarNegocio();
   renderTodo();
-  showToast(`Venta registrada: ${cantidad} × ${prod.nombre} (${pago})`);
+  mostrarAccionesRecibo();
+  showToast(`Venta cobrada: ${money(t.total)} (${pago})${pago==='Efectivo'&&t.recibido?` · Vuelto ${money(t.vuelto)}`:''}`);
+}
+window.registrarVenta = window.cobrarCarrito;
+
+function textoRecibo(){
+  if(!ultimaOperacion) return '';
+  const o=ultimaOperacion;
+  return [`${nombreNegocio||'Ventana'}`,`Recibo de venta · ${o.fecha} ${o.hora}`,o.cliente?`Cliente: ${o.cliente}`:'',o.cajero?`Atendió: ${o.cajero}`:'',
+    ...o.items.map(i=>`${i.cantidad} × ${i.nombre} — ${money(i.subtotal)}`),
+    `Subtotal: ${money(o.subtotal)}`,o.descuento?`Descuento: −${money(o.descuento)}`:'',`Total: ${money(o.total)}`,
+    `Pago: ${o.pago}`,o.recibido?`Recibido: ${money(o.recibido)} · Vuelto: ${money(o.vuelto)}`:'','¡Gracias por su compra!'].filter(Boolean).join('\n');
+}
+function mostrarAccionesRecibo(){
+  const cont=document.getElementById('recibo-acciones');
+  const wa=document.getElementById('recibo-whatsapp');
+  if(!cont || !ultimaOperacion) return;
+  cont.style.display='flex';
+  const link=enlaceWhatsapp(ultimaOperacion.telefono,textoRecibo());
+  if(link){ wa.href=link; wa.style.display=''; } else wa.style.display='none';
+}
+window.imprimirRecibo=function(){
+  if(!ultimaOperacion){ showToast('Primero cobra una venta'); return; }
+  const o=ultimaOperacion;
+  document.getElementById('imprimible').innerHTML=`<h1>${escapeHtml(nombreNegocio||'Ventana')}</h1>
+    <p>Recibo de venta · ${escapeHtml(o.fecha)} ${escapeHtml(o.hora)}${o.cliente?`<br>Cliente: ${escapeHtml(o.cliente)}`:''}${o.cajero?`<br>Atendió: ${escapeHtml(o.cajero)}`:''}</p>
+    <table><thead><tr><th>Producto</th><th>Cant.</th><th>Subtotal</th></tr></thead><tbody>
+    ${o.items.map(i=>`<tr><td>${escapeHtml(i.nombre)}</td><td>${Number(i.cantidad)}</td><td>${money(i.subtotal)}</td></tr>`).join('')}
+    </tbody></table><p>Subtotal: ${money(o.subtotal)}${o.descuento?`<br>Descuento: −${money(o.descuento)}`:''}<br><strong>Total: ${money(o.total)}</strong><br>Pago: ${escapeHtml(o.pago)}${o.recibido?`<br>Recibido: ${money(o.recibido)} · Vuelto: ${money(o.vuelto)}`:''}</p><p>¡Gracias por su compra!</p>`;
+  window.print();
+}
+window.compartirRecibo=async function(){
+  if(!ultimaOperacion){ showToast('Primero cobra una venta'); return; }
+  const texto=textoRecibo();
+  try{
+    if(navigator.share) await navigator.share({title:'Recibo de '+(nombreNegocio||'Ventana'),text:texto});
+    else { await navigator.clipboard.writeText(texto); showToast('Recibo copiado para pegarlo donde quieras'); }
+  }catch(e){ if(e?.name!=='AbortError') showToast('No se pudo compartir el recibo'); }
 }
 
 window.quitarVenta = async function(index){
+  if(esCajero()){ showToast('El cajero no puede deshacer ventas'); return; }
   const v = ventasHoy[index];
-  if(!v || !confirm(`¿Deshacer la venta de ${v.cantidad} × ${v.nombre}?`)) return;
+  if(!v || !confirm(`¿Deshacer esta línea de venta: ${v.cantidad} × ${v.nombre}?`)) return;
   const prod = inventario.find(p => p.id === v.productoId);
   if(prod) prod.stock = Number(prod.stock||0) + Number(v.cantidad||0);
-  if(v.id) fiados = fiados.filter(f => !(f.ventaId === v.id && f.estado !== 'pagado'));
   ventasHoy.splice(index, 1);
+  const quedanDelGrupo = v.grupoId ? ventasHoy.some(x=>x.grupoId===v.grupoId) : false;
+  if(v.grupoId && quedanDelGrupo) sincronizarFiadoDeVenta(ventasHoy.find(x=>x.grupoId===v.grupoId));
+  else fiados = fiados.filter(f => !((v.grupoId && f.grupoId===v.grupoId) || (v.id && f.ventaId===v.id)) || f.estado==='pagado');
   await guardarNegocio();
   renderTodo();
 }
 
+function renderSelectCompras(){
+  const sel=document.getElementById('compra-producto');
+  const lista=document.getElementById('lista-proveedores');
+  if(lista) lista.innerHTML=proveedores.map(x=>`<option value="${escapeHtml(x.nombre)}"></option>`).join('');
+  if(!sel) return;
+  const actual=sel.value;
+  sel.innerHTML=inventario.length ? [...inventario].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'))
+    .map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)} — stock ${Number(p.stock||0)}${p.codigo?' · '+escapeHtml(p.codigo):''}</option>`).join('')
+    : '<option value="">Añade un producto primero</option>';
+  if([...sel.options].some(o=>o.value===actual)) sel.value=actual;
+}
+function asegurarProveedor(nombre,telefono){
+  nombre=String(nombre||'').trim(); telefono=String(telefono||'').trim();
+  if(!nombre) return null;
+  let proveedor=proveedores.find(x=>normalizarTexto(x.nombre)===normalizarTexto(nombre));
+  if(!proveedor){ proveedor={id:'pr'+Date.now(),nombre,telefono}; proveedores.push(proveedor); }
+  else if(telefono && !proveedor.telefono) proveedor.telefono=telefono;
+  return proveedor;
+}
+window.registrarCompra=async function(){
+  if(esCajero()){ showToast('El cajero no puede registrar compras'); return; }
+  const proveedorNombre=document.getElementById('compra-proveedor').value.trim();
+  const proveedorTelefono=document.getElementById('compra-proveedor-telefono').value.trim();
+  const prod=inventario.find(p=>p.id===document.getElementById('compra-producto').value);
+  const cantidad=parseInt(document.getElementById('compra-cantidad').value,10);
+  const costoUnitario=parseFloat(document.getElementById('compra-costo').value);
+  const total=redondearDinero(cantidad*costoUnitario);
+  const pagadoTxt=document.getElementById('compra-pagado').value;
+  const pagado=pagadoTxt===''?total:parseFloat(pagadoTxt);
+  const metodo=document.getElementById('compra-metodo').value;
+  const status=document.getElementById('compra-status');
+  status.className='status';
+  if(!proveedorNombre || !prod || !cantidad || cantidad<=0 || isNaN(costoUnitario) || costoUnitario<0 || isNaN(pagado) || pagado<0 || pagado>total){
+    status.className='status error'; status.textContent='Completa proveedor, producto, cantidad, costo y un pago válido (no mayor que el total).'; return;
+  }
+  if(proveedorTelefono && !telefonoInternacional(proveedorTelefono)){ status.className='status error'; status.textContent='Revisa el teléfono del proveedor.'; return; }
+  const proveedor=asegurarProveedor(proveedorNombre,proveedorTelefono);
+  const stockAnterior=Number(prod.stock||0), costoAnterior=Number(prod.costo||0);
+  prod.costo=stockAnterior>0 && costoAnterior>0
+    ? redondearDinero((stockAnterior*costoAnterior+cantidad*costoUnitario)/(stockAnterior+cantidad))
+    : costoUnitario;
+  prod.stock=stockAnterior+cantidad;
+  const saldo=redondearDinero(total-pagado);
+  compras.unshift({id:'co'+Date.now(),fecha:hoyISO(),hora:horaActual(),proveedorId:proveedor.id,proveedor:proveedor.nombre,
+    proveedorTelefono,productoId:prod.id,nombre:prod.nombre,cantidad,costoUnitario,total,pagadoInicial:redondearDinero(pagado),
+    metodoPago:metodo,saldo,estado:saldo>0?'pendiente':'pagada',abonos:[],cajero:nombreUsuarioActivo()});
+  document.getElementById('compra-cantidad').value=1;
+  document.getElementById('compra-costo').value='';
+  document.getElementById('compra-pagado').value='';
+  status.textContent='';
+  await guardarNegocio(); renderTodo();
+  showToast(`Compra registrada: +${cantidad} ${prod.nombre}. Costo promedio ${money(prod.costo)}${saldo?` · Saldo proveedor ${money(saldo)}`:''}`);
+}
+function renderCompras(){
+  const cont=document.getElementById('lista-compras');
+  if(!cont) return;
+  cont.innerHTML=compras.length ? compras.slice(0,30).map(c=>`
+    <div class="list-row"><div class="list-main"><strong>${escapeHtml(c.cantidad)} × ${escapeHtml(c.nombre||'Producto')}</strong>
+    <span>${escapeHtml(c.proveedor||'Proveedor')} · ${escapeHtml(c.fecha||'')} ${escapeHtml(c.hora||'')} · Costo/u ${money(c.costoUnitario)} · Total ${money(c.total)}</span>
+    ${(c.abonos||[]).length?`<span>Abonos: ${(c.abonos||[]).map(a=>`${money(a.monto)} (${escapeHtml(a.fecha||'')})`).join(' · ')}</span>`:''}</div>
+    <div class="mini-actions"><strong class="num">${Number(c.saldo||0)>0?'Debe '+money(c.saldo):'Pagada'}</strong>
+    ${Number(c.saldo||0)>0?`<button class="btn-mini" onclick="registrarAbonoProveedor('${c.id}')">abonar</button><button class="btn-mini" onclick="marcarCompraPagada('${c.id}')">pagada total</button>`:''}</div></div>`).join('')
+    : '<p class="hint">Todavía no hay compras registradas.</p>';
+  const total=document.getElementById('total-proveedores');
+  if(total) total.textContent=money(compras.reduce((a,c)=>a+numeroSeguro(c.saldo),0));
+}
+window.registrarAbonoProveedor=async function(id){
+  if(esCajero()){ showToast('El cajero no puede pagar proveedores'); return; }
+  const compra=compras.find(c=>c.id===id); if(!compra) return;
+  const saldo=numeroSeguro(compra.saldo);
+  const monto=parseFloat(prompt(`Saldo con ${compra.proveedor}: ${money(saldo)}. ¿Cuánto abonaste?`,String(saldo)));
+  if(!monto || monto<=0) return;
+  if(monto>saldo){ showToast('El abono no puede ser mayor que el saldo'); return; }
+  const metodo=prompt('¿Cómo pagaste? Escribe: Efectivo, Transferencia o Tarjeta','Efectivo');
+  if(metodo===null) return;
+  const pago=['Efectivo','Transferencia','Tarjeta'].find(x=>normalizarTexto(x)===normalizarTexto(metodo||''))||'Efectivo';
+  compra.abonos=Array.isArray(compra.abonos)?compra.abonos:[];
+  compra.abonos.push({id:'ap'+Date.now(),monto:redondearDinero(monto),pago,fecha:hoyISO(),hora:horaActual(),cajero:nombreUsuarioActivo()});
+  compra.saldo=redondearDinero(saldo-monto);
+  compra.estado=compra.saldo>0?'pendiente':'pagada';
+  await guardarNegocio(); renderTodo(); showToast('Abono a proveedor registrado');
+}
+window.marcarCompraPagada=async function(id){
+  if(esCajero()){ showToast('El cajero no puede pagar proveedores'); return; }
+  const compra=compras.find(c=>c.id===id); if(!compra) return;
+  const saldo=numeroSeguro(compra.saldo);
+  if(saldo>0){
+    compra.abonos=Array.isArray(compra.abonos)?compra.abonos:[];
+    compra.abonos.push({id:'ap'+Date.now(),monto:saldo,pago:'Efectivo',fecha:hoyISO(),hora:horaActual(),cajero:nombreUsuarioActivo()});
+  }
+  compra.saldo=0; compra.estado='pagada';
+  await guardarNegocio(); renderTodo(); showToast('Compra marcada como pagada');
+}
+
+function abonosFiadoEfectivoHoy(){
+  return fiados.flatMap(f=>f.abonos||[]).filter(a=>a.fecha===hoyISO() && (a.pago||'Efectivo')==='Efectivo')
+    .reduce((sum,a)=>sum+numeroSeguro(a.monto),0);
+}
+function pagosProveedoresEfectivoHoy(){
+  let total=0;
+  compras.forEach(c=>{
+    if(c.fecha===hoyISO() && (c.metodoPago||'Efectivo')==='Efectivo') total+=numeroSeguro(c.pagadoInicial);
+    (c.abonos||[]).filter(a=>a.fecha===hoyISO() && (a.pago||'Efectivo')==='Efectivo').forEach(a=>total+=numeroSeguro(a.monto));
+  });
+  return redondearDinero(total);
+}
+function efectivoEsperadoCaja(){
+  const t=totalesHoy();
+  const movimientos=cajaHoy.movimientos||[];
+  const ingresos=movimientos.filter(m=>m.tipo==='ingreso').reduce((a,m)=>a+numeroSeguro(m.monto),0);
+  const retiros=movimientos.filter(m=>m.tipo==='retiro').reduce((a,m)=>a+numeroSeguro(m.monto),0);
+  return redondearDinero(numeroSeguro(cajaHoy.apertura)+(t.porPago.Efectivo||0)+abonosFiadoEfectivoHoy()+ingresos-t.gastos-pagosProveedoresEfectivoHoy()-retiros);
+}
+function resumenCaja(){
+  const t=totalesHoy();
+  const movimientos=cajaHoy.movimientos||[];
+  return {fecha:hoyISO(),abierta:!!cajaHoy.abierta,apertura:redondearDinero(cajaHoy.apertura),
+    ventasEfectivo:redondearDinero(t.porPago.Efectivo||0),abonosFiadoEfectivo:redondearDinero(abonosFiadoEfectivoHoy()),
+    ingresos:redondearDinero(movimientos.filter(m=>m.tipo==='ingreso').reduce((a,m)=>a+numeroSeguro(m.monto),0)),
+    retiros:redondearDinero(movimientos.filter(m=>m.tipo==='retiro').reduce((a,m)=>a+numeroSeguro(m.monto),0)),
+    gastos:redondearDinero(t.gastos),pagosProveedoresEfectivo:pagosProveedoresEfectivoHoy(),
+    esperado:efectivoEsperadoCaja(),cierre:cajaHoy.cierre||null};
+}
+function renderCaja(){
+  const cont=document.getElementById('caja-resumen');
+  const lista=document.getElementById('lista-caja-movimientos');
+  if(!cont) return;
+  const r=resumenCaja();
+  cont.innerHTML=`
+    <div class="summary-row"><span>Estado</span><strong>${r.abierta?'Caja abierta':'Caja sin abrir (puedes vender igual)'}</strong></div>
+    <div class="summary-row"><span>Apertura</span><span class="num">${money(r.apertura)}</span></div>
+    <div class="summary-row"><span>Ventas en efectivo</span><span class="num">+ ${money(r.ventasEfectivo)}</span></div>
+    <div class="summary-row"><span>Abonos de fiado en efectivo</span><span class="num">+ ${money(r.abonosFiadoEfectivo)}</span></div>
+    <div class="summary-row"><span>Ingresos / retiros</span><span class="num">+ ${money(r.ingresos)} / − ${money(r.retiros)}</span></div>
+    <div class="summary-row"><span>Gastos y pagos a proveedores en efectivo</span><span class="num">− ${money(r.gastos+r.pagosProveedoresEfectivo)}</span></div>
+    <div class="summary-row total"><span>Efectivo esperado</span><span class="num">${money(r.esperado)}</span></div>
+    ${r.cierre?`<div class="section-note">Último arqueo: contado ${money(r.cierre.contado)} · esperado ${money(r.cierre.esperado)} · diferencia <strong>${money(r.cierre.diferencia)}</strong> (${escapeHtml(r.cierre.hora||'')}).</div>`:''}`;
+  const apertura=document.getElementById('caja-apertura');
+  if(apertura && document.activeElement!==apertura) apertura.value=r.apertura||'';
+  if(lista) lista.innerHTML=(cajaHoy.movimientos||[]).length ? cajaHoy.movimientos.map((m,i)=>`
+    <div class="list-row"><div class="list-main"><strong>${m.tipo==='ingreso'?'Ingreso':'Retiro'}: ${escapeHtml(m.concepto||'')}</strong><span>${escapeHtml(m.hora||'')} ${m.cajero?'· '+escapeHtml(m.cajero):''}</span></div>
+    <div class="mini-actions"><strong class="num">${m.tipo==='ingreso'?'+':'−'} ${money(m.monto)}</strong><button class="btn-mini warn solo-dueno" onclick="eliminarMovimientoCaja(${i})">quitar</button></div></div>`).join('')
+    : '<p class="hint">Sin ingresos ni retiros registrados hoy.</p>';
+}
+window.abrirCaja=async function(){
+  const apertura=parseFloat(document.getElementById('caja-apertura').value);
+  if(isNaN(apertura)||apertura<0){ showToast('Escribe el dinero inicial de caja'); return; }
+  cajaHoy.apertura=redondearDinero(apertura); cajaHoy.abierta=true; cajaHoy.fecha=hoyISO();
+  await guardarNegocio(); renderTodo(); showToast('Caja abierta con '+money(apertura));
+}
+window.agregarMovimientoCaja=async function(){
+  const tipo=document.getElementById('caja-movimiento-tipo').value;
+  const concepto=document.getElementById('caja-movimiento-concepto').value.trim();
+  const monto=parseFloat(document.getElementById('caja-movimiento-monto').value);
+  if(!concepto||isNaN(monto)||monto<=0){ showToast('Completa concepto y monto del movimiento'); return; }
+  cajaHoy.movimientos.push({id:'cm'+Date.now(),tipo,concepto,monto:redondearDinero(monto),hora:horaActual(),cajero:nombreUsuarioActivo()});
+  document.getElementById('caja-movimiento-concepto').value='';
+  document.getElementById('caja-movimiento-monto').value='';
+  await guardarNegocio(); renderTodo(); showToast('Movimiento de caja registrado');
+}
+window.eliminarMovimientoCaja=async function(indice){
+  if(esCajero()){ showToast('El cajero no puede borrar movimientos de caja'); return; }
+  cajaHoy.movimientos.splice(indice,1);
+  await guardarNegocio(); renderTodo();
+}
+window.cerrarCaja=async function(){
+  const contado=parseFloat(document.getElementById('caja-contado').value);
+  if(isNaN(contado)||contado<0){ showToast('Escribe el efectivo que contaste'); return; }
+  const esperado=efectivoEsperadoCaja();
+  cajaHoy.cierre={contado:redondearDinero(contado),esperado,diferencia:redondearDinero(contado-esperado),hora:horaActual(),cajero:nombreUsuarioActivo()};
+  await guardarNegocio(); renderTodo();
+  showToast(cajaHoy.cierre.diferencia===0?'Arqueo perfecto: la caja cuadra':'Arqueo guardado. Diferencia: '+money(cajaHoy.cierre.diferencia));
+}
+
+function usuarioActivo(){ return empleados.find(e=>e.id===usuarioActivoId && e.activo) || null; }
+function esCajero(){ return usuarioActivo()?.rol==='cajero'; }
+function nombreUsuarioActivo(){ return usuarioActivo()?.nombre || 'Dueño'; }
+function aplicarPermisos(){
+  document.body.classList.toggle('modo-cajero',esCajero());
+  const neto=document.getElementById('neto-hoy')?.closest('.totals-line');
+  if(neto) neto.style.display=esCajero()?'none':'';
+}
+function renderUsuarios(){
+  const sel=document.getElementById('usuario-activo');
+  if(!sel) return;
+  if(usuarioActivoId && !usuarioActivo()){ usuarioActivoId=''; sessionStorage.removeItem('ventana_usuario_activo'); }
+  sel.innerHTML='<option value="">Dueño</option>'+empleados.filter(e=>e.activo).map(e=>`<option value="${escapeHtml(e.id)}">${escapeHtml(e.nombre)} (${e.rol==='dueno'?'Dueño':'Cajero'})</option>`).join('');
+  sel.value=usuarioActivoId;
+  const ayuda=document.getElementById('usuario-activo-ayuda');
+  if(ayuda) ayuda.textContent=esCajero()?'Modo cajero: puedes vender, cobrar fiados y usar caja. Ganancias y reportes están ocultos.':'Opcional. Crea perfiles de cajero abajo si compartes el celular.';
+}
+async function hashPin(pin,salt){
+  const datos=new TextEncoder().encode(salt+':'+pin);
+  const hash=await crypto.subtle.digest('SHA-256',datos);
+  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+window.agregarEmpleado=async function(){
+  if(esCajero()){ showToast('El cajero no puede crear perfiles'); return; }
+  const nombre=document.getElementById('empleado-nombre').value.trim();
+  const rol=document.getElementById('empleado-rol').value;
+  const pin=document.getElementById('empleado-pin').value.trim();
+  if(!nombre||!/^\d{4,8}$/.test(pin)){ showToast('Escribe nombre y un PIN de 4 a 8 números'); return; }
+  if(empleados.some(e=>e.activo&&normalizarTexto(e.nombre)===normalizarTexto(nombre))){ showToast('Ya existe un perfil con ese nombre'); return; }
+  const salt=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  empleados.push({id:'e'+Date.now(),nombre,rol,pinSalt:salt,pinHash:await hashPin(pin,salt),activo:true});
+  document.getElementById('empleado-nombre').value='';
+  document.getElementById('empleado-pin').value='';
+  await guardarNegocio(); renderTodo(); showToast('Perfil creado: '+nombre);
+}
+function renderEmpleados(){
+  const cont=document.getElementById('lista-empleados');
+  if(!cont) return;
+  cont.innerHTML=empleados.length ? empleados.map(e=>`
+    <div class="list-row"><div class="list-main"><strong>${escapeHtml(e.nombre)}</strong><span>${e.rol==='dueno'?'Dueño':'Cajero'} · ${e.activo?'Activo':'Desactivado'}</span></div>
+    <button class="btn-mini ${e.activo?'warn':''}" onclick="alternarEmpleado('${e.id}')">${e.activo?'desactivar':'activar'}</button></div>`).join('')
+    : '<p class="hint">Sin perfiles todavía. La app sigue funcionando como dueño.</p>';
+}
+window.alternarEmpleado=async function(id){
+  if(esCajero()) return;
+  const empleado=empleados.find(e=>e.id===id); if(!empleado) return;
+  empleado.activo=!empleado.activo;
+  if(!empleado.activo && usuarioActivoId===id){ usuarioActivoId=''; sessionStorage.removeItem('ventana_usuario_activo'); }
+  await guardarNegocio(); renderTodo();
+}
+window.cambiarUsuarioActivo=async function(id){
+  const sel=document.getElementById('usuario-activo');
+  if(!id){
+    // Volver a dueño desde cajero exige PIN de un perfil dueño si existe; si no, se permite para no bloquear cuentas actuales.
+    if(esCajero()){
+      const duenos=empleados.filter(e=>e.activo&&e.rol==='dueno');
+      if(duenos.length){
+        const pin=prompt('PIN de dueño para salir del modo cajero:')||'';
+        let valido=false;
+        for(const dueno of duenos){ if(await hashPin(pin,dueno.pinSalt)===dueno.pinHash){ valido=true; break; } }
+        if(!valido){ showToast('PIN de dueño incorrecto'); sel.value=usuarioActivoId; return; }
+      }
+    }
+    usuarioActivoId=''; sessionStorage.removeItem('ventana_usuario_activo');
+  } else {
+    const empleado=empleados.find(e=>e.id===id&&e.activo);
+    if(!empleado){ sel.value=usuarioActivoId; return; }
+    const pin=prompt(`PIN de ${empleado.nombre}:`)||'';
+    if(await hashPin(pin,empleado.pinSalt)!==empleado.pinHash){ showToast('PIN incorrecto'); sel.value=usuarioActivoId; return; }
+    usuarioActivoId=id; sessionStorage.setItem('ventana_usuario_activo',id);
+  }
+  renderTodo();
+  showToast('Usuario activo: '+nombreUsuarioActivo());
+}
+
 window.cerrarDia = async function(){
-  if(ventasHoy.length === 0 && gastosHoy.length === 0){ showToast('No hay ventas ni gastos para cerrar el día'); return; }
+  if(esCajero()){ showToast('El cierre del día lo hace el dueño'); return; }
+  if(ventasHoy.length === 0 && gastosHoy.length === 0 && !cajaHoy.abierta && !(cajaHoy.movimientos||[]).length){ showToast('No hay ventas, gastos ni caja para cerrar el día'); return; }
   if(!confirm('¿Cerrar el día? Las ventas y gastos de hoy pasarán al historial.')) return;
   const t = totalesHoy();
   const porProducto = {};
@@ -1442,7 +2404,7 @@ window.cerrarDia = async function(){
     porProducto[v.nombre].subtotal += Number(v.subtotal||0);
   });
   const detalleTexto = Object.entries(porProducto).map(([nombre, d]) => `${nombre} ×${d.cantidad}`).join(', ') || 'Sin ventas';
-  const registro = { fecha: hoyISO(), fechaLegible: hoyLegible(), totalVentas:t.ventas, totalGastos:t.gastos, totalNeto:t.neto, totalUnidades:t.unidades, detalle: detalleTexto, porProducto, porPago:t.porPago, gastos:[...gastosHoy] };
+  const registro = { fecha: hoyISO(), fechaLegible: hoyLegible(), totalVentas:t.ventas, totalGastos:t.gastos, totalNeto:t.neto, totalUnidades:t.unidades, detalle: detalleTexto, porProducto, porPago:t.porPago, gastos:[...gastosHoy], caja:resumenCaja() };
   const existente = historial.findIndex(d => d.fecha === registro.fecha);
   if(existente >= 0){
     const anterior = historial[existente];
@@ -1461,6 +2423,7 @@ window.cerrarDia = async function(){
     combinado.porPago = {...(anterior.porPago || {})};
     Object.entries(t.porPago).forEach(([pago,total])=>combinado.porPago[pago]=(combinado.porPago[pago]||0)+total);
     combinado.gastos = [...(anterior.gastos || []), ...gastosHoy];
+    combinado.caja = registro.caja;
     historial[existente] = combinado;
   } else {
     historial.push(registro);
@@ -1473,11 +2436,15 @@ window.cerrarDia = async function(){
     <div class="totals-line"><span>Total vendido</span><strong class="num">${money(t.ventas)}</strong></div>
     <div class="reporte-producto-row"><span>Gastos</span><span class="num">${money(t.gastos)}</span></div>
     <div class="reporte-producto-row"><strong>Neto del día</strong><strong class="num">${money(t.neto)}</strong></div>
+    <div class="reporte-producto-row"><span>Efectivo esperado en caja</span><span class="num">${money(registro.caja.esperado)}</span></div>
+    ${registro.caja.cierre?`<div class="reporte-producto-row"><span>Arqueo: contado / diferencia</span><span class="num">${money(registro.caja.cierre.contado)} / ${money(registro.caja.cierre.diferencia)}</span></div>`:''}
     <p class="hint" style="margin-top:10px;">Stock actualizado. El inventario restante queda listo para mañana.</p>`;
   resumenDiv.style.display = 'block';
 
   ventasHoy = [];
   gastosHoy = [];
+  cajaHoy = { fecha:hoyISO(), apertura:0, abierta:false, movimientos:[], cierre:null };
+  carrito = [];
   await guardarNegocio();
   renderTodo();
   showToast('Día cerrado y guardado en el historial');
@@ -1492,7 +2459,7 @@ function descargarArchivo(nombre, contenido, tipo){
 }
 
 window.exportarRespaldo = function(){
-  const respaldo = {app:'Ventana', version:2, exportadoEl:new Date().toISOString(), nombreNegocio, inventario, ventasHoy, gastosHoy, fiados, historial};
+  const respaldo = {app:'Ventana', version:3, exportadoEl:new Date().toISOString(), nombreNegocio, inventario, ventasHoy, gastosHoy, fiados, historial, clientes, proveedores, compras, empleados, cajaHoy};
   descargarArchivo(`ventana-respaldo-${hoyISO()}.json`, JSON.stringify(respaldo,null,2), 'application/json');
   showToast('Respaldo descargado');
 }
@@ -1504,13 +2471,19 @@ window.importarRespaldo = async function(event){
   try{
     const datos = JSON.parse(await archivo.text());
     if(datos.app !== 'Ventana' || !Array.isArray(datos.inventario) || !Array.isArray(datos.historial)) throw new Error('formato');
-    if(!confirm('Restaurar este respaldo reemplazará el inventario, ventas de hoy, gastos, fiados e historial actuales. ¿Continuar?')) return;
+    if(!confirm('Restaurar este respaldo reemplazará el inventario, ventas de hoy, gastos, fiados, historial, clientes, compras, caja y empleados actuales. Si es un respaldo antiguo, los campos nuevos quedarán vacíos. ¿Continuar?')) return;
     inventario = datos.inventario;
     ventasHoy = Array.isArray(datos.ventasHoy) ? datos.ventasHoy : [];
     gastosHoy = Array.isArray(datos.gastosHoy) ? datos.gastosHoy : [];
     fiados = Array.isArray(datos.fiados) ? datos.fiados : [];
     historial = datos.historial;
-    normalizarIds();
+    clientes = Array.isArray(datos.clientes) ? datos.clientes : [];
+    proveedores = Array.isArray(datos.proveedores) ? datos.proveedores : [];
+    compras = Array.isArray(datos.compras) ? datos.compras : [];
+    empleados = Array.isArray(datos.empleados) ? datos.empleados : [];
+    cajaHoy = datos.cajaHoy && typeof datos.cajaHoy==='object' ? datos.cajaHoy : {fecha:hoyISO(),apertura:0,abierta:false,movimientos:[],cierre:null};
+    carrito = [];
+    normalizarDatos();
     await guardarNegocio();
     renderTodo();
     showToast('Respaldo restaurado');
@@ -1520,8 +2493,8 @@ window.importarRespaldo = async function(event){
 }
 
 window.exportarInventarioCSV = function(){
-  const filas = [['Producto','Categoría','Stock','Precio','Costo','Valor en stock']];
-  inventario.forEach(p=>filas.push([p.nombre,p.categoria||'General',p.stock,p.precio,p.costo||0,Number(p.stock||0)*Number(p.precio||0)]));
+  const filas = [['Producto','Código','Categoría','Stock','Precio','Costo','Stock mínimo','Vencimiento','Valor en stock']];
+  inventario.forEach(p=>filas.push([p.nombre,p.codigo||'',p.categoria||'General',p.stock,p.precio,p.costo||0,p.minimo??3,p.vencimiento||'',Number(p.stock||0)*Number(p.precio||0)]));
   const csv = filas.map(f=>f.map(v=>`"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\n');
   descargarArchivo(`ventana-inventario-${hoyISO()}.csv`, '\ufeff'+csv, 'text/csv;charset=utf-8');
 }
