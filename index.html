@@ -1939,6 +1939,7 @@ function renderCarrito(){
   const vuelto=document.getElementById('venta-vuelto');
   if(vuelto) vuelto.textContent=money(t.vuelto);
 }
+window.renderCarrito = renderCarrito;
 
 let editandoVentaIndex = null;
 
@@ -2746,9 +2747,17 @@ window.instalarApp = async function(){
   document.getElementById('btn-instalar').style.display = 'none';
 }
 
+// Los oninput/onchange en línea buscan estas funciones en window; sin exponerlas
+// el recálculo al escribir no se ejecuta (script tipo module).
+window.renderCarrito = renderCarrito;
+window.renderInventario = renderInventario;
+window.renderVentaRapida = renderVentaRapida;
 ['venta-descuento','venta-descuento-tipo','venta-recibido','venta-pago'].forEach(id=>{
   const el=document.getElementById(id);
   if(el){ el.addEventListener('input', renderCarrito); el.addEventListener('change', renderCarrito); }
+});
+document.addEventListener('input', event => {
+  if(['venta-descuento','venta-recibido'].includes(event.target?.id)) renderCarrito();
 });
 
 if('serviceWorker' in navigator){
