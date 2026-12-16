@@ -500,7 +500,7 @@
       <div id="carrito-lista" class="cart-list"></div>
       <div class="cart-summary">
         <div class="row">
-          <div class="field"><label for="venta-descuento-tipo">Descuento</label><select id="venta-descuento-tipo" onchange="renderCarrito()"><option value="porcentaje">Porcentaje (%)</option><option value="monto">Monto ($)</option></select></div>
+          <div class="field"><label for="venta-descuento-tipo">Descuento</label><select id="venta-descuento-tipo" onchange="renderCarrito()"><option value="monto">Monto ($)</option><option value="porcentaje">Porcentaje (%)</option></select></div>
           <div class="field"><label for="venta-descuento">Valor del descuento</label><input type="number" id="venta-descuento" min="0" step="0.01" value="0" oninput="renderCarrito()"></div>
           <div class="field"><label for="venta-pago">Forma de pago</label><select id="venta-pago" onchange="renderCarrito()"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="Fiado">Fiado</option></select></div>
         </div>
@@ -681,6 +681,22 @@
 
 <div id="imprimible" style="display:none;"></div>
 
+<div id="modal-abono" style="display:none; position:fixed; inset:0; background:rgba(20,30,20,.55); z-index:60; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:var(--paper,#FFFDF5); color:var(--ink,#20301F); border-radius:14px; padding:20px; width:100%; max-width:380px; box-shadow:0 12px 40px rgba(0,0,0,.35);">
+    <h3 id="modal-abono-titulo" style="margin:0 0 6px;">Registrar abono</h3>
+    <p class="hint" id="modal-abono-saldo" style="margin:0 0 14px;"></p>
+    <div class="field"><label for="modal-abono-monto">¿Cuánto abonó? ($)</label>
+      <input type="number" id="modal-abono-monto" min="0" step="0.01" inputmode="decimal" placeholder="Ej: 0.50" oninput="actualizarSaldoAbono()" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmarAbono();}"></div>
+    <div class="field" style="margin-top:12px;"><label for="modal-abono-pago">Forma de pago</label>
+      <select id="modal-abono-pago"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option></select></div>
+    <p id="modal-abono-restante" style="margin:14px 0 0; font-weight:600;"></p>
+    <div style="display:flex; gap:10px; margin-top:18px;">
+      <button class="btn-ghost" type="button" style="flex:1;" onclick="cerrarModalAbono()">Cancelar</button>
+      <button class="btn-close" type="button" style="flex:1; margin:0;" onclick="confirmarAbono()">Registrar abono</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -721,6 +737,7 @@ let proveedores = [];
 let compras = [];
 let empleados = [];
 let cajaHoy = { fecha: hoyISO(), apertura: 0, abierta: false, movimientos: [], cierre: null };
+let fechaDiaActivo = hoyISO(); // día de negocio en curso; se archiva al abrir la app un día después
 let carrito = [];
 let ultimaOperacion = null;
 let usuarioActivoId = sessionStorage.getItem('ventana_usuario_activo') || '';
@@ -759,7 +776,7 @@ function imagenSegura(url){
   return /^https:\/\//i.test(valor) ? valor : '';
 }
 function numeroSeguro(valor, defecto=0){
-  const n = Number(valor);
+  const n = Number(typeof valor === 'string' ? valor.trim().replace(',', '.') : valor);
   return Number.isFinite(n) ? n : defecto;
 }
 function redondearDinero(valor){ return Math.round((numeroSeguro(valor) + Number.EPSILON) * 100) / 100; }
@@ -809,10 +826,10 @@ function normalizarDatos(){
       saldo:f.estado==='pagado'?0:Math.max(0, redondearDinero(f.saldo ?? (monto-abonado))), abonos};
   });
   historial = Array.isArray(historial) ? historial : [];
-  if(!cajaHoy || typeof cajaHoy !== 'object' || cajaHoy.fecha !== hoyISO()){
-    cajaHoy = { fecha:hoyISO(), apertura:0, abierta:false, movimientos:[], cierre:null };
+  if(!cajaHoy || typeof cajaHoy !== 'object' || cajaHoy.fecha !== fechaDiaActivo){
+    cajaHoy = { fecha:fechaDiaActivo, apertura:0, abierta:false, movimientos:[], cierre:null };
   } else {
-    cajaHoy = { fecha:hoyISO(), apertura:Math.max(0,numeroSeguro(cajaHoy.apertura)), abierta:!!cajaHoy.abierta,
+    cajaHoy = { fecha:fechaDiaActivo, apertura:Math.max(0,numeroSeguro(cajaHoy.apertura)), abierta:!!cajaHoy.abierta,
       movimientos:Array.isArray(cajaHoy.movimientos)?cajaHoy.movimientos:[], cierre:cajaHoy.cierre || null };
   }
   normalizarIds();
@@ -1212,6 +1229,43 @@ function revisarVencimiento(vencimientoStr, plan = planActual){
   return true;
 }
 
+function archivarDiaAnteriorSiCorresponde(){
+  if(fechaDiaActivo >= hoyISO()) return false;
+  const fechaAnterior = fechaDiaActivo;
+  const hayActividad = ventasHoy.length || gastosHoy.length || cajaHoy.abierta || (cajaHoy.movimientos||[]).length;
+  if(hayActividad){
+    const t = totalesHoy();
+    const porProducto = {};
+    ventasHoy.forEach(v => {
+      if(!porProducto[v.nombre]) porProducto[v.nombre] = { cantidad:0, subtotal:0 };
+      porProducto[v.nombre].cantidad += Number(v.cantidad||0);
+      porProducto[v.nombre].subtotal += Number(v.subtotal||0);
+    });
+    const detalleTexto = Object.entries(porProducto).map(([nombre, d]) => `${nombre} ×${d.cantidad}`).join(', ') || 'Sin ventas';
+    const registro = { fecha: fechaAnterior,
+      fechaLegible: new Date(fechaAnterior + 'T12:00:00').toLocaleDateString('es-EC', { weekday:'long', year:'numeric', month:'long', day:'numeric' }),
+      totalVentas:t.ventas, totalGastos:t.gastos, totalNeto:t.neto, totalUnidades:t.unidades,
+      detalle: detalleTexto, porProducto, porPago:t.porPago, gastos:[...gastosHoy], caja:resumenCaja(fechaAnterior) };
+    const existente = historial.findIndex(d => d.fecha === fechaAnterior);
+    if(existente >= 0){
+      const anterior = historial[existente];
+      registro.totalVentas += Number(anterior.totalVentas||0);
+      registro.totalGastos += Number(anterior.totalGastos||0);
+      registro.totalNeto = registro.totalVentas - registro.totalGastos;
+      registro.totalUnidades += Number(anterior.totalUnidades||0);
+      registro.detalle = [anterior.detalle, registro.detalle].filter(x=>x && x!=='Sin ventas').join(', ') || 'Sin ventas';
+      registro.gastos = [...(anterior.gastos || []), ...registro.gastos];
+      historial[existente] = registro;
+    } else {
+      historial.push(registro);
+    }
+  }
+  ventasHoy = [];
+  gastosHoy = [];
+  cajaHoy = { fecha:hoyISO(), apertura:0, abierta:false, movimientos:[], cierre:null };
+  fechaDiaActivo = hoyISO();
+  return true;
+}
 async function cargarNegocio(){
   const ref = doc(db, 'negocios', uid);
   const snap = await getDoc(ref);
@@ -1227,11 +1281,13 @@ async function cargarNegocio(){
   empleados = Array.isArray(data.empleados) ? data.empleados : [];
   cajaHoy = data.cajaHoy && typeof data.cajaHoy === 'object' ? data.cajaHoy : { fecha:hoyISO(), apertura:0, abierta:false, movimientos:[], cierre:null };
   const vh = data.ventasHoy;
-  ventasHoy = (vh && vh.fecha === hoyISO() && Array.isArray(vh.items)) ? vh.items : [];
   const gh = data.gastosHoy;
-  gastosHoy = (gh && gh.fecha === hoyISO() && Array.isArray(gh.items)) ? gh.items : [];
+  fechaDiaActivo = fechaValida(vh?.fecha) || fechaValida(gh?.fecha) || fechaValida(cajaHoy?.fecha) || hoyISO();
+  ventasHoy = (vh && Array.isArray(vh.items)) ? vh.items : [];
+  gastosHoy = (gh && Array.isArray(gh.items)) ? gh.items : [];
   aplicarPendienteLocal();
   normalizarDatos();
+  const diaAnteriorArchivado = archivarDiaAnteriorSiCorresponde();
   document.getElementById('negocio-nombre').textContent = nombreNegocio;
   document.getElementById('saludo-negocio').textContent = nombreNegocio ? `Hola, ${nombreNegocio}` : 'Todo tu día en una sola ventana';
   let vencimiento = fechaValida(data.vencimiento);
@@ -1242,13 +1298,13 @@ async function cargarNegocio(){
   }
   revisarVencimiento(vencimiento, planActual);
   renderTodo();
-  if(navigator.onLine && localStorage.getItem(clavePendiente())) await guardarNegocio();
+  if(diaAnteriorArchivado || (navigator.onLine && localStorage.getItem(clavePendiente()))) await guardarNegocio();
 }
 
 function clavePendiente(){ return 'ventana_pendiente_' + (uid || 'sin-usuario'); }
 function datosNegocio(){
-  return { nombre:nombreNegocio, inventario, ventasHoy:{fecha:hoyISO(),items:ventasHoy},
-    gastosHoy:{fecha:hoyISO(),items:gastosHoy}, fiados, historial, clientes, proveedores, compras, empleados, cajaHoy };
+  return { nombre:nombreNegocio, inventario, ventasHoy:{fecha:fechaDiaActivo,items:ventasHoy},
+    gastosHoy:{fecha:fechaDiaActivo,items:gastosHoy}, fiados, historial, clientes, proveedores, compras, empleados, cajaHoy };
 }
 function actualizarBannerSincronizacion(){
   const banner = document.getElementById('sync-banner');
@@ -1273,8 +1329,8 @@ function aplicarPendienteLocal(){
     compras = Array.isArray(d.compras) ? d.compras : compras;
     empleados = Array.isArray(d.empleados) ? d.empleados : empleados;
     cajaHoy = d.cajaHoy || cajaHoy;
-    if(d.ventasHoy?.fecha === hoyISO() && Array.isArray(d.ventasHoy.items)) ventasHoy = d.ventasHoy.items;
-    if(d.gastosHoy?.fecha === hoyISO() && Array.isArray(d.gastosHoy.items)) gastosHoy = d.gastosHoy.items;
+    if(d.ventasHoy?.fecha === fechaDiaActivo && Array.isArray(d.ventasHoy.items)) ventasHoy = d.ventasHoy.items;
+    if(d.gastosHoy?.fecha === fechaDiaActivo && Array.isArray(d.gastosHoy.items)) gastosHoy = d.gastosHoy.items;
   }catch(e){ /* Una copia dañada no debe impedir cargar la nube. */ }
 }
 async function guardarNegocio(){
@@ -2085,20 +2141,56 @@ function renderFiados(){
   document.getElementById('total-fiados').textContent = money(pendientes.reduce((a,f)=>a+saldoFiado(f),0));
 }
 
-window.registrarAbonoFiado=async function(id){
+let abonoPendiente = null;
+function abrirModalAbono(tipo, id, nombre, saldo){
+  abonoPendiente = { tipo, id, saldo };
+  document.getElementById('modal-abono-titulo').textContent = 'Abono de ' + nombre;
+  document.getElementById('modal-abono-saldo').textContent = 'Saldo actual: ' + money(saldo) + '. Escribe solo lo que pagó ahora; si paga todo, usa el botón «pagado total».';
+  const input = document.getElementById('modal-abono-monto');
+  input.value = '';
+  document.getElementById('modal-abono-pago').value = 'Efectivo';
+  document.getElementById('modal-abono').style.display = 'flex';
+  actualizarSaldoAbono();
+  setTimeout(()=>input.focus(), 50);
+}
+window.cerrarModalAbono = function(){
+  abonoPendiente = null;
+  document.getElementById('modal-abono').style.display = 'none';
+}
+window.actualizarSaldoAbono = function(){
+  if(!abonoPendiente) return;
+  const monto = numeroSeguro(document.getElementById('modal-abono-monto').value);
+  const restante = redondearDinero(abonoPendiente.saldo - monto);
+  document.getElementById('modal-abono-restante').textContent =
+    monto > abonoPendiente.saldo ? 'El abono no puede ser mayor que el saldo de ' + money(abonoPendiente.saldo) + '.'
+    : monto > 0 ? 'Quedará debiendo: ' + money(restante)
+    : 'Quedará debiendo: ' + money(abonoPendiente.saldo);
+}
+window.confirmarAbono = async function(){
+  if(!abonoPendiente) return;
+  const monto = redondearDinero(numeroSeguro(document.getElementById('modal-abono-monto').value));
+  if(!monto || monto <= 0){ showToast('Escribe cuánto abonó'); return; }
+  if(monto > abonoPendiente.saldo){ showToast('El abono no puede ser mayor que el saldo'); return; }
+  const pago = document.getElementById('modal-abono-pago').value || 'Efectivo';
+  const { tipo, id } = abonoPendiente;
+  cerrarModalAbono();
+  if(tipo === 'fiado') await aplicarAbonoFiado(id, monto, pago);
+  else await aplicarAbonoProveedor(id, monto, pago);
+}
+window.registrarAbonoFiado=function(id){
+  const fiado=fiados.find(f=>f.id===id);
+  if(!fiado) return;
+  abrirModalAbono('fiado', id, fiado.cliente || 'Cliente', saldoFiado(fiado));
+}
+async function aplicarAbonoFiado(id, monto, pago){
   const fiado=fiados.find(f=>f.id===id);
   if(!fiado) return;
   const saldo=saldoFiado(fiado);
-  const monto=parseFloat(prompt(`Saldo de ${fiado.cliente}: ${money(saldo)}. ¿Cuánto abonó?`, String(saldo)));
-  if(!monto || monto<=0) return;
   if(monto>saldo){ showToast('El abono no puede ser mayor que el saldo'); return; }
-  const metodo=prompt('¿Cómo pagó el abono? Escribe: Efectivo, Transferencia o Tarjeta','Efectivo');
-  if(metodo===null) return;
-  const pago=['Efectivo','Transferencia','Tarjeta'].find(x=>normalizarTexto(x)===normalizarTexto(metodo||'')) || 'Efectivo';
   fiado.abonos=Array.isArray(fiado.abonos)?fiado.abonos:[];
-  fiado.abonos.push({id:'a'+Date.now(),monto:redondearDinero(monto),pago,fecha:hoyISO(),hora:horaActual(),cajero:nombreUsuarioActivo()});
+  fiado.abonos.push({id:'a'+Date.now(),monto:redondearDinero(monto),pago,fecha:fechaDiaActivo,hora:horaActual(),cajero:nombreUsuarioActivo()});
   fiado.saldo=redondearDinero(saldo-monto);
-  if(fiado.saldo<=0){ fiado.saldo=0; fiado.estado='pagado'; fiado.fechaPago=hoyISO(); }
+  if(fiado.saldo<=0){ fiado.saldo=0; fiado.estado='pagado'; fiado.fechaPago=fechaDiaActivo; }
   await guardarNegocio(); renderTodo();
   showToast(fiado.estado==='pagado'?'Fiado pagado por completo':'Abono registrado. Saldo: '+money(fiado.saldo));
 }
@@ -2108,11 +2200,11 @@ window.marcarFiadoPagado = async function(id){
   const saldo=saldoFiado(fiado);
   if(saldo>0){
     fiado.abonos=Array.isArray(fiado.abonos)?fiado.abonos:[];
-    fiado.abonos.push({id:'a'+Date.now(),monto:saldo,pago:'Efectivo',fecha:hoyISO(),hora:horaActual(),cajero:nombreUsuarioActivo()});
+    fiado.abonos.push({id:'a'+Date.now(),monto:saldo,pago:'Efectivo',fecha:fechaDiaActivo,hora:horaActual(),cajero:nombreUsuarioActivo()});
   }
   fiado.saldo=0;
   fiado.estado = 'pagado';
-  fiado.fechaPago = hoyISO();
+  fiado.fechaPago = fechaDiaActivo;
   await guardarNegocio();
   renderTodo();
   showToast('Fiado marcado como pagado');
@@ -2213,7 +2305,7 @@ window.cobrarCarrito = async function(){
   ventasHoy.push(...ventasGrupo);
   if(pago==='Fiado'){
     fiados.push({id:'f'+Date.now(),grupoId,ventaId:ventasGrupo[0].id,cliente:clienteNombre,clienteId:cliente?.id||'',telefono,
-      detalle:ventasGrupo.map(v=>`${v.cantidad} × ${v.nombre}`).join(', '),monto:t.total,saldo:t.total,abonos:[],fecha:hoyISO(),estado:'pendiente',cajero});
+      detalle:ventasGrupo.map(v=>`${v.cantidad} × ${v.nombre}`).join(', '),monto:t.total,saldo:t.total,abonos:[],fecha:fechaDiaActivo,estado:'pendiente',cajero});
   }
   ultimaOperacion={grupoId,fecha:hoyISO(),hora,pago,cliente:clienteNombre,telefono,cajero,
     items:ventasGrupo.map(v=>({nombre:v.nombre,cantidad:v.cantidad,precio:v.precio,subtotal:v.subtotal})),
@@ -2350,18 +2442,17 @@ function renderCompras(){
   const total=document.getElementById('total-proveedores');
   if(total) total.textContent=money(compras.reduce((a,c)=>a+numeroSeguro(c.saldo),0));
 }
-window.registrarAbonoProveedor=async function(id){
+window.registrarAbonoProveedor=function(id){
   if(esCajero()){ showToast('El cajero no puede pagar proveedores'); return; }
   const compra=compras.find(c=>c.id===id); if(!compra) return;
+  abrirModalAbono('proveedor', id, compra.proveedor || 'Proveedor', numeroSeguro(compra.saldo));
+}
+async function aplicarAbonoProveedor(id, monto, pago){
+  const compra=compras.find(c=>c.id===id); if(!compra) return;
   const saldo=numeroSeguro(compra.saldo);
-  const monto=parseFloat(prompt(`Saldo con ${compra.proveedor}: ${money(saldo)}. ¿Cuánto abonaste?`,String(saldo)));
-  if(!monto || monto<=0) return;
   if(monto>saldo){ showToast('El abono no puede ser mayor que el saldo'); return; }
-  const metodo=prompt('¿Cómo pagaste? Escribe: Efectivo, Transferencia o Tarjeta','Efectivo');
-  if(metodo===null) return;
-  const pago=['Efectivo','Transferencia','Tarjeta'].find(x=>normalizarTexto(x)===normalizarTexto(metodo||''))||'Efectivo';
   compra.abonos=Array.isArray(compra.abonos)?compra.abonos:[];
-  compra.abonos.push({id:'ap'+Date.now(),monto:redondearDinero(monto),pago,fecha:hoyISO(),hora:horaActual(),cajero:nombreUsuarioActivo()});
+  compra.abonos.push({id:'ap'+Date.now(),monto:redondearDinero(monto),pago,fecha:fechaDiaActivo,hora:horaActual(),cajero:nombreUsuarioActivo()});
   compra.saldo=redondearDinero(saldo-monto);
   compra.estado=compra.saldo>0?'pendiente':'pagada';
   await guardarNegocio(); renderTodo(); showToast('Abono a proveedor registrado');
@@ -2372,40 +2463,40 @@ window.marcarCompraPagada=async function(id){
   const saldo=numeroSeguro(compra.saldo);
   if(saldo>0){
     compra.abonos=Array.isArray(compra.abonos)?compra.abonos:[];
-    compra.abonos.push({id:'ap'+Date.now(),monto:saldo,pago:'Efectivo',fecha:hoyISO(),hora:horaActual(),cajero:nombreUsuarioActivo()});
+    compra.abonos.push({id:'ap'+Date.now(),monto:saldo,pago:'Efectivo',fecha:fechaDiaActivo,hora:horaActual(),cajero:nombreUsuarioActivo()});
   }
   compra.saldo=0; compra.estado='pagada';
   await guardarNegocio(); renderTodo(); showToast('Compra marcada como pagada');
 }
 
-function abonosFiadoEfectivoHoy(){
-  return fiados.flatMap(f=>f.abonos||[]).filter(a=>a.fecha===hoyISO() && (a.pago||'Efectivo')==='Efectivo')
+function abonosFiadoEfectivoHoy(fecha = fechaDiaActivo){
+  return fiados.flatMap(f=>f.abonos||[]).filter(a=>a.fecha===fecha && (a.pago||'Efectivo')==='Efectivo')
     .reduce((sum,a)=>sum+numeroSeguro(a.monto),0);
 }
-function pagosProveedoresEfectivoHoy(){
+function pagosProveedoresEfectivoHoy(fecha = fechaDiaActivo){
   let total=0;
   compras.forEach(c=>{
-    if(c.fecha===hoyISO() && (c.metodoPago||'Efectivo')==='Efectivo') total+=numeroSeguro(c.pagadoInicial);
-    (c.abonos||[]).filter(a=>a.fecha===hoyISO() && (a.pago||'Efectivo')==='Efectivo').forEach(a=>total+=numeroSeguro(a.monto));
+    if(c.fecha===fecha && (c.metodoPago||'Efectivo')==='Efectivo') total+=numeroSeguro(c.pagadoInicial);
+    (c.abonos||[]).filter(a=>a.fecha===fecha && (a.pago||'Efectivo')==='Efectivo').forEach(a=>total+=numeroSeguro(a.monto));
   });
   return redondearDinero(total);
 }
-function efectivoEsperadoCaja(){
+function efectivoEsperadoCaja(fecha = fechaDiaActivo){
   const t=totalesHoy();
   const movimientos=cajaHoy.movimientos||[];
   const ingresos=movimientos.filter(m=>m.tipo==='ingreso').reduce((a,m)=>a+numeroSeguro(m.monto),0);
   const retiros=movimientos.filter(m=>m.tipo==='retiro').reduce((a,m)=>a+numeroSeguro(m.monto),0);
-  return redondearDinero(numeroSeguro(cajaHoy.apertura)+(t.porPago.Efectivo||0)+abonosFiadoEfectivoHoy()+ingresos-t.gastos-pagosProveedoresEfectivoHoy()-retiros);
+  return redondearDinero(numeroSeguro(cajaHoy.apertura)+(t.porPago.Efectivo||0)+abonosFiadoEfectivoHoy(fecha)+ingresos-t.gastos-pagosProveedoresEfectivoHoy(fecha)-retiros);
 }
-function resumenCaja(){
+function resumenCaja(fecha = fechaDiaActivo){
   const t=totalesHoy();
   const movimientos=cajaHoy.movimientos||[];
-  return {fecha:hoyISO(),abierta:!!cajaHoy.abierta,apertura:redondearDinero(cajaHoy.apertura),
-    ventasEfectivo:redondearDinero(t.porPago.Efectivo||0),abonosFiadoEfectivo:redondearDinero(abonosFiadoEfectivoHoy()),
+  return {fecha,abierta:!!cajaHoy.abierta,apertura:redondearDinero(cajaHoy.apertura),
+    ventasEfectivo:redondearDinero(t.porPago.Efectivo||0),abonosFiadoEfectivo:redondearDinero(abonosFiadoEfectivoHoy(fecha)),
     ingresos:redondearDinero(movimientos.filter(m=>m.tipo==='ingreso').reduce((a,m)=>a+numeroSeguro(m.monto),0)),
     retiros:redondearDinero(movimientos.filter(m=>m.tipo==='retiro').reduce((a,m)=>a+numeroSeguro(m.monto),0)),
-    gastos:redondearDinero(t.gastos),pagosProveedoresEfectivo:pagosProveedoresEfectivoHoy(),
-    esperado:efectivoEsperadoCaja(),cierre:cajaHoy.cierre||null};
+    gastos:redondearDinero(t.gastos),pagosProveedoresEfectivo:pagosProveedoresEfectivoHoy(fecha),
+    esperado:efectivoEsperadoCaja(fecha),cierre:cajaHoy.cierre||null};
 }
 function renderCaja(){
   const cont=document.getElementById('caja-resumen');
@@ -2431,7 +2522,7 @@ function renderCaja(){
 window.abrirCaja=async function(){
   const apertura=parseFloat(document.getElementById('caja-apertura').value);
   if(isNaN(apertura)||apertura<0){ showToast('Escribe el dinero inicial de caja'); return; }
-  cajaHoy.apertura=redondearDinero(apertura); cajaHoy.abierta=true; cajaHoy.fecha=hoyISO();
+  cajaHoy.apertura=redondearDinero(apertura); cajaHoy.abierta=true; cajaHoy.fecha=fechaDiaActivo;
   await guardarNegocio(); renderTodo(); showToast('Caja abierta con '+money(apertura));
 }
 window.agregarMovimientoCaja=async function(){
@@ -2545,7 +2636,7 @@ window.cerrarDia = async function(){
     porProducto[v.nombre].subtotal += Number(v.subtotal||0);
   });
   const detalleTexto = Object.entries(porProducto).map(([nombre, d]) => `${nombre} ×${d.cantidad}`).join(', ') || 'Sin ventas';
-  const registro = { fecha: hoyISO(), fechaLegible: hoyLegible(), totalVentas:t.ventas, totalGastos:t.gastos, totalNeto:t.neto, totalUnidades:t.unidades, detalle: detalleTexto, porProducto, porPago:t.porPago, gastos:[...gastosHoy], caja:resumenCaja() };
+  const registro = { fecha: fechaDiaActivo, fechaLegible: fechaDiaActivo === hoyISO() ? hoyLegible() : new Date(fechaDiaActivo + 'T12:00:00').toLocaleDateString('es-EC', { weekday:'long', year:'numeric', month:'long', day:'numeric' }), totalVentas:t.ventas, totalGastos:t.gastos, totalNeto:t.neto, totalUnidades:t.unidades, detalle: detalleTexto, porProducto, porPago:t.porPago, gastos:[...gastosHoy], caja:resumenCaja() };
   const existente = historial.findIndex(d => d.fecha === registro.fecha);
   if(existente >= 0){
     const anterior = historial[existente];
@@ -2585,6 +2676,7 @@ window.cerrarDia = async function(){
   ventasHoy = [];
   gastosHoy = [];
   cajaHoy = { fecha:hoyISO(), apertura:0, abierta:false, movimientos:[], cierre:null };
+  fechaDiaActivo = hoyISO();
   carrito = [];
   await guardarNegocio();
   renderTodo();
@@ -2653,6 +2745,11 @@ window.instalarApp = async function(){
   instalacionPendiente = null;
   document.getElementById('btn-instalar').style.display = 'none';
 }
+
+['venta-descuento','venta-descuento-tipo','venta-recibido','venta-pago'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el){ el.addEventListener('input', renderCarrito); el.addEventListener('change', renderCarrito); }
+});
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', () => {
