@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es-EC">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventana | App de ventas e inventario para tiendas y minimarkets</title>
+<meta name="description" content="Ventana controla las ventas, el inventario, los fiados y la caja de tu tienda o minimarket desde el celular, sin cuaderno. Planes desde $9.99 al mes.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://ventana-app.github.io/registro-ventas-app/presentacion.html">
+<link rel="icon" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_EC">
+<meta property="og:title" content="Ventana — Tu tienda bajo control">
+<meta property="og:description" content="Ventas, inventario, fiados y caja de tu tienda o minimarket desde el celular. Planes desde $9.99 al mes.">
+<meta property="og:url" content="https://ventana-app.github.io/registro-ventas-app/presentacion.html">
+<meta property="og:image" content="https://ventana-app.github.io/registro-ventas-app/img/logo.png">
+<meta name="theme-color" content="#004E2F">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ventana — Registro de Ventas e Inventario","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://ventana-app.github.io/registro-ventas-app/","description":"Aplicación para controlar ventas, inventario, fiados, gastos y caja de tiendas y minimarkets desde el celular.","offers":[{"@type":"Offer","name":"Plan Tienda","price":"9.99","priceCurrency":"USD"},{"@type":"Offer","name":"Plan Minimarket","price":"14.99","priceCurrency":"USD"}]}
+</script>
+<style>
+:root{--verde:#004E2F;--verde2:#0a6b43;--crema:#F7F3E7;--naranja:#F59E0B;--texto:#1c2b22;--suave:#5b6b60}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--crema);color:var(--texto);line-height:1.55}
+a{text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;background:rgba(247,243,231,.95);backdrop-filter:blur(6px);border-bottom:1px solid #e5ddc8;z-index:10}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
+.marca{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.35rem;color:var(--verde)}
+.marca img{width:42px;height:42px;border-radius:10px}
+.btn{display:inline-block;padding:13px 24px;border-radius:999px;font-weight:700;font-size:1rem}
+.btn-verde{background:var(--verde);color:#fff}
+.btn-naranja{background:var(--naranja);color:#3a2703}
+.btn-borde{border:2px solid var(--verde);color:var(--verde)}
+.hero{text-align:center;padding:56px 0 44px}
+.hero img.logo{width:110px;height:110px;border-radius:24px;box-shadow:0 10px 30px rgba(0,78,47,.25)}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem);color:var(--verde);margin:20px 0 10px;line-height:1.15}
+.hero p{font-size:clamp(1.05rem,3vw,1.3rem);color:var(--suave);max-width:640px;margin:0 auto 28px}
+.botones{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+section{padding:44px 0}
+h2{text-align:center;font-size:clamp(1.6rem,4.5vw,2.2rem);color:var(--verde);margin-bottom:8px}
+.sub{text-align:center;color:var(--suave);max-width:620px;margin:0 auto 30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.tarjeta{background:#fff;border-radius:18px;padding:24px;box-shadow:0 4px 18px rgba(0,78,47,.08)}
+.tarjeta .ico{font-size:1.9rem}
+.tarjeta h3{color:var(--verde);margin:10px 0 6px}
+.tarjeta p{color:var(--suave)}
+.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:820px;margin:0 auto}
+.plan{background:#fff;border-radius:20px;padding:30px;box-shadow:0 4px 18px rgba(0,78,47,.10)}
+.plan.destacado{background:var(--verde);color:#fff}
+.plan h3{font-size:1.3rem}
+.precio{font-size:2.6rem;font-weight:800;margin:8px 0}
+.precio span{font-size:1rem;font-weight:600;opacity:.75}
+.plan ul{list-style:none;margin:16px 0 24px}
+.plan li{padding:7px 0;border-bottom:1px solid rgba(0,0,0,.07)}
+.plan.destacado li{border-bottom-color:rgba(255,255,255,.18)}
+.plan li::before{content:"✓ ";color:var(--naranja);font-weight:800}
+.plan .btn{display:block;text-align:center}
+.pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.paso{background:#fff;border-radius:18px;padding:24px;text-align:center;box-shadow:0 4px 18px rgba(0,78,47,.08)}
+.paso .num{width:46px;height:46px;border-radius:50%;background:var(--naranja);color:#3a2703;font-weight:800;font-size:1.3rem;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+details{background:#fff;border-radius:14px;padding:18px 22px;margin-bottom:12px;box-shadow:0 3px 12px rgba(0,78,47,.07);max-width:760px;margin-left:auto;margin-right:auto}
+summary{font-weight:700;color:var(--verde);cursor:pointer}
+details p{color:var(--suave);margin-top:8px}
+.cierre{text-align:center;background:var(--verde);color:#fff;border-radius:24px;padding:44px 24px;margin-bottom:56px}
+.cierre h2{color:#fff}
+.cierre p{opacity:.9;margin-bottom:24px}
+footer{text-align:center;color:var(--suave);padding:26px 0 96px;font-size:.95rem}
+.wa{position:fixed;right:18px;bottom:18px;background:#25D366;color:#fff;font-weight:800;padding:14px 22px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:20}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="marca" href="presentacion.html"><img src="img/logo.png" alt="Logo de Ventana">Ventana</a>
+<a class="btn btn-verde" href="https://wa.me/593992653908?text=Hola%2C%20quiero%20una%20demostraci%C3%B3n%20de%20Ventana%20para%20mi%20negocio">Pedir demostración</a>
+</div></header>
+
+<main class="wrap">
+<div class="hero">
+<img class="logo" src="img/logo.png" alt="Ventana, app para tiendas y minimarkets">
+<h1>Tu tienda bajo control, sin cuaderno</h1>
+<p>Ventana registra tus ventas, controla tu inventario y tus fiados, y te dice cuánto ganaste hoy. Todo desde tu celular.</p>
+<div class="botones">
+<a class="btn btn-naranja" href="https://wa.me/593992653908?text=Hola%2C%20quiero%20una%20demostraci%C3%B3n%20de%20Ventana%20para%20mi%20negocio">Quiero una demostración</a>
+<a class="btn btn-borde" href="./">Abrir Ventana</a>
+</div>
+</div>
+
+<section>
+<h2>¿Qué hace Ventana por tu negocio?</h2>
+<p class="sub">Pensada para tiendas de barrio y minimarkets que venden todos los días y necesitan cuentas claras.</p>
+<div class="grid">
+<div class="tarjeta"><div class="ico">🧾</div><h3>Ventas rápidas</h3><p>Registra cada venta en segundos y el inventario se descuenta solo.</p></div>
+<div class="tarjeta"><div class="ico">📦</div><h3>Inventario claro</h3><p>Sabe qué tienes, qué se está acabando y a qué precio vendes cada producto.</p></div>
+<div class="tarjeta"><div class="ico">🤝</div><h3>Fiados y abonos</h3><p>Sin perder quién te debe: cada fiado y cada abono quedan registrados.</p></div>
+<div class="tarjeta"><div class="ico">📊</div><h3>Reportes del día</h3><p>Ventas, gastos y ganancia neta del día, sin hacer cuentas a mano.</p></div>
+<div class="tarjeta"><div class="ico">💵</div><h3>Caja controlada</h3><p>En el Plan Minimarket: apertura, movimientos y cierre de caja.</p></div>
+<div class="tarjeta"><div class="ico">🔒</div><h3>Respaldo de tus datos</h3><p>Tu información guardada en tu cuenta, con respaldo y exportación.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Planes y precios</h2>
+<p class="sub">Mensualidad simple, sin contratos largos. Pagas cada mes y sigues usando tu app.</p>
+<div class="planes">
+<div class="plan">
+<h3>Plan Tienda</h3>
+<div class="precio">$9.99<span>/mes</span></div>
+<ul>
+<li>Ventas e inventario</li>
+<li>Fiados y abonos</li>
+<li>Gastos y neto del día</li>
+<li>Reportes del día</li>
+<li>Respaldo y exportación</li>
+</ul>
+<a class="btn btn-verde" href="https://wa.me/593992653908?text=Hola%2C%20quiero%20el%20Plan%20Tienda%20de%20Ventana">Quiero el Plan Tienda</a>
+</div>
+<div class="plan destacado">
+<h3>Plan Minimarket</h3>
+<div class="precio">$14.99<span>/mes</span></div>
+<ul>
+<li>Todo lo del Plan Tienda</li>
+<li>Carrito de varios productos</li>
+<li>Código de barras</li>
+<li>Clientes y proveedores</li>
+<li>Caja y alertas de vencimientos</li>
+<li>Perfiles dueño y cajero con PIN</li>
+<li>Recibos</li>
+</ul>
+<a class="btn btn-naranja" href="https://wa.me/593992653908?text=Hola%2C%20quiero%20el%20Plan%20Minimarket%20de%20Ventana">Quiero el Plan Minimarket</a>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Empieza hoy, sin Play Store</h2>
+<p class="sub">Ventana se instala directo desde el enlace, como una app más en tu celular.</p>
+<div class="pasos">
+<div class="paso"><div class="num">1</div><h3>Abre el enlace</h3><p>Entra a Ventana desde Chrome en tu celular.</p></div>
+<div class="paso"><div class="num">2</div><h3>Instala la app</h3><p>Toca «Instalar app» o «Añadir a pantalla de inicio» y te queda el icono de Ventana.</p></div>
+<div class="paso"><div class="num">3</div><h3>Crea tu negocio</h3><p>Registra tu tienda, carga tus productos y empieza a vender.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Preguntas frecuentes</h2>
+<details><summary>¿Necesito descargarla de Play Store?</summary><p>No. Ventana se abre desde su enlace y se instala en la pantalla de inicio de tu celular, con su icono, como cualquier app.</p></details>
+<details><summary>¿Funciona en mi celular?</summary><p>Sí, funciona en celulares Android y iPhone desde el navegador, y también en computadora.</p></details>
+<details><summary>¿Cómo pago la mensualidad?</summary><p>Coordinas el pago mensual por WhatsApp con el vendedor y tu plan se activa o renueva sin perder tus datos.</p></details>
+<details><summary>¿Sirve para mi tipo de negocio?</summary><p>Sí: tiendas de barrio, minimarkets, farmacias, papelerías y emprendimientos que venden productos.</p></details>
+</section>
+
+<div class="cierre">
+<h2>¿Listo para dejar el cuaderno?</h2>
+<p>Escríbenos por WhatsApp y te hacemos una demostración corta para dejar Ventana funcionando en tu negocio.</p>
+<a class="btn btn-naranja" href="https://wa.me/593992653908?text=Hola%2C%20quiero%20una%20demostraci%C3%B3n%20de%20Ventana%20para%20mi%20negocio">Pedir demostración por WhatsApp</a>
+</div>
+</main>
+
+<footer>Ventana — Registro de Ventas e Inventario · Ecuador<br>WhatsApp: <a href="https://wa.me/593992653908">099 265 3908</a></footer>
+<a class="wa" href="https://wa.me/593992653908?text=Hola%2C%20quiero%20una%20demostraci%C3%B3n%20de%20Ventana%20para%20mi%20negocio">💬 WhatsApp</a>
+</body>
+</html>
