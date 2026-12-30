@@ -16,9 +16,9 @@ Aplicación web para tiendas pequeñas y minimarkets. Permite vender, controlar 
 - Clientes con teléfono, saldo total, abonos parciales de fiados y recordatorios por WhatsApp.
 - Compras a proveedores: suma stock, actualiza el costo promedio ponderado, guarda historial y cuentas por pagar con abonos.
   - La compra **no se registra automáticamente como gasto**, para no contar dos veces la mercadería en el neto. Si se paga en efectivo, sí reduce el efectivo esperado de caja.
-- Gastos diarios y cálculo del neto (ventas − gastos).
+- Gastos diarios con forma de pago (efectivo, transferencia/app o tarjeta) y cálculo del neto (ventas − gastos).
 - Caja del día con apertura, ingresos, retiros, efectivo esperado y arqueo con diferencia.
-  - Efectivo esperado = apertura + ventas en efectivo + abonos de fiado en efectivo + ingresos − gastos − pagos a proveedores en efectivo − retiros. Los gastos se consideran pagados en efectivo.
+  - Efectivo esperado = apertura + ventas en efectivo + abonos de fiado en efectivo + ingresos − gastos pagados en efectivo − pagos a proveedores en efectivo − retiros. Los gastos por transferencia/app o tarjeta no reducen el efectivo físico; la caja muestra además el digital neto para cuadrar banco/app.
 - Perfiles opcionales de dueño/cajero con PIN protegido con huella SHA-256 y sal. El cajero puede vender, cobrar fiados y usar caja, pero no ve ganancias/reportes ni edita inventario o borra registros. Es una protección básica de uso diario, no sustituye la contraseña de la cuenta.
 - Panel con ventas, neto, unidades, stock bajo, fiados, vencimientos, caja e inventario.
 - Gráfico de los últimos 7 días, reportes semanales y mensuales.

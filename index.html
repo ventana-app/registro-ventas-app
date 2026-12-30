@@ -561,10 +561,12 @@
         <div class="row" style="margin-top:14px;">
           <div class="field"><label for="gasto-concepto">Concepto</label><input type="text" id="gasto-concepto" placeholder="Ej: Compra de mercadería"></div>
           <div class="field" style="flex:0 1 110px;"><label for="gasto-monto">Monto ($)</label><input type="number" id="gasto-monto" min="0" step="0.01" placeholder="0.00"></div>
+          <div class="field"><label for="gasto-pago">Cómo pagaste</label><select id="gasto-pago"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia / app</option><option value="Tarjeta">Tarjeta</option></select></div>
           <button class="btn-add" onclick="agregarGasto()">Añadir gasto</button>
         </div>
         <div id="lista-gastos" style="margin-top:10px;"></div>
         <div class="totals-line"><span>Total gastos</span><strong class="num" id="total-gastos">$0.00</strong></div>
+        <div id="totales-gastos-pago" style="margin-top:8px;"></div>
       </div>
       <div class="card">
         <h3>Fiados pendientes</h3>
@@ -617,7 +619,7 @@
         <div class="field"><label for="caja-contado">Efectivo contado al cerrar ($)</label><input type="number" id="caja-contado" min="0" step="0.01" placeholder="Cuenta el dinero físico"></div>
         <button class="btn-add" type="button" onclick="cerrarCaja()">Hacer arqueo</button>
       </div>
-      <p class="hint" style="margin-top:10px;">Efectivo esperado = apertura + ventas en efectivo + abonos de fiado en efectivo + ingresos − gastos de hoy − compras/abonos a proveedores pagados en efectivo − retiros. Los gastos se consideran pagados en efectivo.</p>
+      <p class="hint" style="margin-top:10px;">Efectivo esperado = apertura + ventas en efectivo + abonos de fiado en efectivo + ingresos − gastos pagados en efectivo − compras/abonos a proveedores pagados en efectivo − retiros. Los gastos por transferencia/app o tarjeta no reducen el efectivo físico y se muestran separados para cuadrar lo digital.</p>
     </div>
   </section>
 
@@ -806,7 +808,10 @@ function normalizarDatos(){
     costo:Math.max(0, numeroSeguro(p.costo)), minimo:Math.max(0, numeroSeguro(p.minimo,3)), imagen:imagenSegura(p.imagen)
   }));
   ventasHoy = (Array.isArray(ventasHoy) ? ventasHoy : []).filter(Boolean);
-  gastosHoy = (Array.isArray(gastosHoy) ? gastosHoy : []).filter(Boolean);
+  gastosHoy = (Array.isArray(gastosHoy) ? gastosHoy : []).filter(Boolean).map(g=>({
+    ...g, concepto:String(g.concepto || 'Gasto'), monto:Math.max(0,numeroSeguro(g.monto)),
+    pago:['Efectivo','Transferencia','Tarjeta'].includes(g.pago) ? g.pago : 'Efectivo'
+  }));
   clientes = (Array.isArray(clientes) ? clientes : []).filter(Boolean).map(c=>({id:c.id,nombre:String(c.nombre||'Cliente'),telefono:String(c.telefono||'')}));
   proveedores = (Array.isArray(proveedores) ? proveedores : []).filter(Boolean).map(x=>({id:x.id,nombre:String(x.nombre||'Proveedor'),telefono:String(x.telefono||'')}));
   compras = (Array.isArray(compras) ? compras : []).filter(Boolean).map(c=>({
@@ -1380,7 +1385,14 @@ function totalesHoy(){
   const unidades = ventasHoy.reduce((a,v)=>a+Number(v.cantidad||0),0);
   const porPago = {};
   ventasHoy.forEach(v => { const pago = v.pago || 'Efectivo'; porPago[pago] = (porPago[pago] || 0) + Number(v.subtotal||0); });
-  return { ventas, gastos, neto: ventas - gastos, unidades, porPago };
+  const gastosPorPago = {Efectivo:0, Transferencia:0, Tarjeta:0};
+  gastosHoy.forEach(g => {
+    const pago = ['Efectivo','Transferencia','Tarjeta'].includes(g.pago) ? g.pago : 'Efectivo';
+    gastosPorPago[pago] += Number(g.monto||0);
+  });
+  const gastosEfectivo = gastosPorPago.Efectivo;
+  const gastosDigitales = gastosPorPago.Transferencia + gastosPorPago.Tarjeta;
+  return { ventas, gastos, gastosEfectivo, gastosDigitales, gastosPorPago, neto: ventas - gastos, unidades, porPago };
 }
 
 function renderStats(){
@@ -2029,20 +2041,30 @@ window.guardarEdicionVenta = async function(index){
 function renderGastos(){
   const cont = document.getElementById('lista-gastos');
   if(!cont) return;
-  cont.innerHTML = gastosHoy.length ? gastosHoy.map((g,i)=>`
+  cont.innerHTML = gastosHoy.length ? gastosHoy.map((g,i)=>{
+    const pago = ['Efectivo','Transferencia','Tarjeta'].includes(g.pago) ? g.pago : 'Efectivo';
+    const etiquetaPago = pago === 'Transferencia' ? 'Transferencia / app' : pago;
+    return `
     <div class="list-row">
-      <div class="list-main"><strong>${escapeHtml(g.concepto)}</strong><span>${escapeHtml(g.hora || 'Hoy')}</span></div>
-      <div style="display:flex; align-items:center; gap:8px;"><strong class="num">${money(g.monto)}</strong><button class="btn-mini warn solo-dueno" onclick="eliminarGasto(${i})">quitar</button></div>
-    </div>`).join('')
+      <div class="list-main"><strong>${escapeHtml(g.concepto)}</strong><span>${escapeHtml(g.hora || 'Hoy')}${g.cajero?' · '+escapeHtml(g.cajero):''}</span></div>
+      <div style="display:flex; align-items:center; gap:8px;"><span class="badge ${clasePago(pago)}">${escapeHtml(etiquetaPago)}</span><strong class="num">${money(g.monto)}</strong><button class="btn-mini warn solo-dueno" onclick="eliminarGasto(${i})">quitar</button></div>
+    </div>`;
+  }).join('')
     : estadoVacio('vacio-gastos', 'Sin gastos hoy', 'Anota compras, transporte u otros gastos');
-  document.getElementById('total-gastos').textContent = money(totalesHoy().gastos);
+  const t = totalesHoy();
+  document.getElementById('total-gastos').textContent = money(t.gastos);
+  const detalle = document.getElementById('totales-gastos-pago');
+  if(detalle) detalle.innerHTML = gastosHoy.length
+    ? `<div style="display:flex; gap:8px; flex-wrap:wrap;"><span class="badge efectivo">Efectivo: ${money(t.gastosEfectivo)}</span><span class="badge transferencia">Digital: ${money(t.gastosDigitales)}</span></div>`
+    : '';
 }
 
 window.agregarGasto = async function(){
   const concepto = document.getElementById('gasto-concepto').value.trim();
-  const monto = parseFloat(document.getElementById('gasto-monto').value);
+  const monto = parseFloat(String(document.getElementById('gasto-monto').value).replace(',', '.'));
+  const pago = document.getElementById('gasto-pago')?.value || 'Efectivo';
   if(!concepto || isNaN(monto) || monto <= 0){ showToast('Completa concepto y monto del gasto'); return; }
-  gastosHoy.push({id:'g'+Date.now(), concepto, monto, hora:horaActual()});
+  gastosHoy.push({id:'g'+Date.now(), concepto, monto:redondearDinero(monto), pago, hora:horaActual(), cajero:nombreUsuarioActivo()});
   document.getElementById('gasto-concepto').value = '';
   document.getElementById('gasto-monto').value = '';
   await guardarNegocio();
@@ -2470,33 +2492,44 @@ window.marcarCompraPagada=async function(id){
   await guardarNegocio(); renderTodo(); showToast('Compra marcada como pagada');
 }
 
-function abonosFiadoEfectivoHoy(fecha = fechaDiaActivo){
-  return fiados.flatMap(f=>f.abonos||[]).filter(a=>a.fecha===fecha && (a.pago||'Efectivo')==='Efectivo')
+function abonosFiadoPorTipoHoy(fecha = fechaDiaActivo, digital = false){
+  return fiados.flatMap(f=>f.abonos||[])
+    .filter(a=>a.fecha===fecha && (((a.pago||'Efectivo')==='Efectivo') !== digital))
     .reduce((sum,a)=>sum+numeroSeguro(a.monto),0);
 }
-function pagosProveedoresEfectivoHoy(fecha = fechaDiaActivo){
+function abonosFiadoEfectivoHoy(fecha = fechaDiaActivo){ return abonosFiadoPorTipoHoy(fecha,false); }
+function abonosFiadoDigitalesHoy(fecha = fechaDiaActivo){ return abonosFiadoPorTipoHoy(fecha,true); }
+function pagosProveedoresPorTipoHoy(fecha = fechaDiaActivo, digital = false){
   let total=0;
   compras.forEach(c=>{
-    if(c.fecha===fecha && (c.metodoPago||'Efectivo')==='Efectivo') total+=numeroSeguro(c.pagadoInicial);
-    (c.abonos||[]).filter(a=>a.fecha===fecha && (a.pago||'Efectivo')==='Efectivo').forEach(a=>total+=numeroSeguro(a.monto));
+    if(c.fecha===fecha && (((c.metodoPago||'Efectivo')==='Efectivo') !== digital)) total+=numeroSeguro(c.pagadoInicial);
+    (c.abonos||[]).filter(a=>a.fecha===fecha && (((a.pago||'Efectivo')==='Efectivo') !== digital)).forEach(a=>total+=numeroSeguro(a.monto));
   });
   return redondearDinero(total);
 }
+function pagosProveedoresEfectivoHoy(fecha = fechaDiaActivo){ return pagosProveedoresPorTipoHoy(fecha,false); }
+function pagosProveedoresDigitalesHoy(fecha = fechaDiaActivo){ return pagosProveedoresPorTipoHoy(fecha,true); }
 function efectivoEsperadoCaja(fecha = fechaDiaActivo){
   const t=totalesHoy();
   const movimientos=cajaHoy.movimientos||[];
   const ingresos=movimientos.filter(m=>m.tipo==='ingreso').reduce((a,m)=>a+numeroSeguro(m.monto),0);
   const retiros=movimientos.filter(m=>m.tipo==='retiro').reduce((a,m)=>a+numeroSeguro(m.monto),0);
-  return redondearDinero(numeroSeguro(cajaHoy.apertura)+(t.porPago.Efectivo||0)+abonosFiadoEfectivoHoy(fecha)+ingresos-t.gastos-pagosProveedoresEfectivoHoy(fecha)-retiros);
+  return redondearDinero(numeroSeguro(cajaHoy.apertura)+(t.porPago.Efectivo||0)+abonosFiadoEfectivoHoy(fecha)+ingresos-t.gastosEfectivo-pagosProveedoresEfectivoHoy(fecha)-retiros);
 }
 function resumenCaja(fecha = fechaDiaActivo){
   const t=totalesHoy();
   const movimientos=cajaHoy.movimientos||[];
+  const ventasDigitales = redondearDinero((t.porPago.Transferencia||0)+(t.porPago.Tarjeta||0));
+  const abonosFiadoDigitales = redondearDinero(abonosFiadoDigitalesHoy(fecha));
+  const pagosProveedoresDigitales = pagosProveedoresDigitalesHoy(fecha);
   return {fecha,abierta:!!cajaHoy.abierta,apertura:redondearDinero(cajaHoy.apertura),
     ventasEfectivo:redondearDinero(t.porPago.Efectivo||0),abonosFiadoEfectivo:redondearDinero(abonosFiadoEfectivoHoy(fecha)),
     ingresos:redondearDinero(movimientos.filter(m=>m.tipo==='ingreso').reduce((a,m)=>a+numeroSeguro(m.monto),0)),
     retiros:redondearDinero(movimientos.filter(m=>m.tipo==='retiro').reduce((a,m)=>a+numeroSeguro(m.monto),0)),
-    gastos:redondearDinero(t.gastos),pagosProveedoresEfectivo:pagosProveedoresEfectivoHoy(fecha),
+    gastos:redondearDinero(t.gastos),gastosEfectivo:redondearDinero(t.gastosEfectivo),gastosDigitales:redondearDinero(t.gastosDigitales),
+    gastosPorPago:t.gastosPorPago,pagosProveedoresEfectivo:pagosProveedoresEfectivoHoy(fecha),
+    ventasDigitales,abonosFiadoDigitales,pagosProveedoresDigitales,
+    digitalNeto:redondearDinero(ventasDigitales+abonosFiadoDigitales-t.gastosDigitales-pagosProveedoresDigitales),
     esperado:efectivoEsperadoCaja(fecha),cierre:cajaHoy.cierre||null};
 }
 function renderCaja(){
@@ -2510,8 +2543,11 @@ function renderCaja(){
     <div class="summary-row"><span>Ventas en efectivo</span><span class="num">+ ${money(r.ventasEfectivo)}</span></div>
     <div class="summary-row"><span>Abonos de fiado en efectivo</span><span class="num">+ ${money(r.abonosFiadoEfectivo)}</span></div>
     <div class="summary-row"><span>Ingresos / retiros</span><span class="num">+ ${money(r.ingresos)} / − ${money(r.retiros)}</span></div>
-    <div class="summary-row"><span>Gastos y pagos a proveedores en efectivo</span><span class="num">− ${money(r.gastos+r.pagosProveedoresEfectivo)}</span></div>
+    <div class="summary-row"><span>Gastos y pagos a proveedores en efectivo</span><span class="num">− ${money(r.gastosEfectivo+r.pagosProveedoresEfectivo)}</span></div>
     <div class="summary-row total"><span>Efectivo esperado</span><span class="num">${money(r.esperado)}</span></div>
+    <div class="summary-row"><span>Pagos digitales recibidos</span><span class="num">+ ${money(r.ventasDigitales+r.abonosFiadoDigitales)}</span></div>
+    <div class="summary-row"><span>Gastos y proveedores pagados digital</span><span class="num">− ${money(r.gastosDigitales+r.pagosProveedoresDigitales)}</span></div>
+    <div class="summary-row total"><span>Digital neto para cuadrar banco/app</span><span class="num">${money(r.digitalNeto)}</span></div>
     ${r.cierre?`<div class="section-note">Último arqueo: contado ${money(r.cierre.contado)} · esperado ${money(r.cierre.esperado)} · diferencia <strong>${money(r.cierre.diferencia)}</strong> (${escapeHtml(r.cierre.hora||'')}).</div>`:''}`;
   const apertura=document.getElementById('caja-apertura');
   if(apertura && document.activeElement!==apertura) apertura.value=r.apertura||'';
@@ -2668,8 +2704,10 @@ window.cerrarDia = async function(){
       <tbody>${Object.entries(porProducto).map(([nombre,d]) => `<tr><td>${escapeHtml(nombre)}</td><td class="num">${d.cantidad}</td><td class="num">${money(d.subtotal)}</td></tr>`).join('') || '<tr><td colspan="3">Sin ventas</td></tr>'}</tbody></table>
     <div class="totals-line"><span>Total vendido</span><strong class="num">${money(t.ventas)}</strong></div>
     <div class="reporte-producto-row"><span>Gastos</span><span class="num">${money(t.gastos)}</span></div>
+    <div class="reporte-producto-row"><span>Gastos en efectivo / digital</span><span class="num">${money(t.gastosEfectivo)} / ${money(t.gastosDigitales)}</span></div>
     <div class="reporte-producto-row"><strong>Neto del día</strong><strong class="num">${money(t.neto)}</strong></div>
     <div class="reporte-producto-row"><span>Efectivo esperado en caja</span><span class="num">${money(registro.caja.esperado)}</span></div>
+    <div class="reporte-producto-row"><span>Digital neto para cuadrar banco/app</span><span class="num">${money(registro.caja.digitalNeto)}</span></div>
     ${registro.caja.cierre?`<div class="reporte-producto-row"><span>Arqueo: contado / diferencia</span><span class="num">${money(registro.caja.cierre.contado)} / ${money(registro.caja.cierre.diferencia)}</span></div>`:''}
     <p class="hint" style="margin-top:10px;">Stock actualizado. El inventario restante queda listo para mañana.</p>`;
   resumenDiv.style.display = 'block';
