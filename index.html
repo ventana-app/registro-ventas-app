@@ -370,6 +370,8 @@
       <button class="btn-google" type="button" id="btn-google-registro" onclick="continuarConGoogle('registro')">Registrarme con Google</button>
       <div class="status" id="registro-status"></div>
     </form>
+    <button class="btn-google" type="button" id="btn-instalar-login" onclick="instalarApp()" style="margin-top:18px; border-color:var(--green); color:var(--green);">📲 Instalar Ventana en mi celular</button>
+    <div class="status" id="instalar-status" style="text-align:center;"></div>
     <p style="text-align:center; font-size:0.8rem; color:var(--ink-soft); margin-top:20px;">
       Al continuar aceptas los <a href="terminos.html" style="color:var(--green);">Términos de uso y Política de privacidad</a>.
     </p>
@@ -413,7 +415,7 @@
     <div class="header-brand"><img src="img/logo.png" alt="" width="42" height="42"><div><h1>Ventana</h1><span id="fecha"></span></div></div>
     <div class="top-actions">
       <span class="negocio-nombre" id="negocio-nombre"></span>
-      <button class="btn-ghost" id="btn-instalar" onclick="instalarApp()" style="display:none;">Instalar app</button>
+      <button class="btn-ghost" id="btn-instalar" onclick="instalarApp()" style="display:none;">Instalar Ventana</button>
       <button class="btn-ghost" onclick="cerrarSesion()">Cerrar sesión</button>
     </div>
   </header>
@@ -2772,18 +2774,60 @@ window.exportarInventarioCSV = function(){
 }
 
 let instalacionPendiente = null;
+const ventanaInstalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+function actualizarBotonesInstalar(){
+  const btnHeader = document.getElementById('btn-instalar');
+  const btnLogin = document.getElementById('btn-instalar-login');
+  const estado = document.getElementById('instalar-status');
+  if(ventanaInstalada){
+    if(btnHeader) btnHeader.style.display = 'none';
+    if(btnLogin) btnLogin.style.display = 'none';
+    if(estado) estado.textContent = 'Ventana ya está instalada en este celular.';
+    return;
+  }
+  if(btnHeader) btnHeader.style.display = instalacionPendiente ? '' : 'none';
+  if(btnLogin) btnLogin.style.display = '';
+  if(estado && new URLSearchParams(location.search).get('instalar') === '1'){
+    estado.textContent = instalacionPendiente
+      ? 'Toca el botón verde para instalar Ventana.'
+      : 'Toca el botón verde y sigue los pasos de tu navegador.';
+  }
+}
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   instalacionPendiente = event;
-  document.getElementById('btn-instalar').style.display = '';
+  actualizarBotonesInstalar();
+});
+window.addEventListener('appinstalled', () => {
+  instalacionPendiente = null;
+  const estado = document.getElementById('instalar-status');
+  if(estado) estado.textContent = '¡Listo! Ventana quedó instalada en tu celular.';
+  actualizarBotonesInstalar();
 });
 window.instalarApp = async function(){
-  if(!instalacionPendiente){ showToast('Usa el menú del navegador y elige “Instalar app” o “Añadir a pantalla de inicio”'); return; }
-  instalacionPendiente.prompt();
-  await instalacionPendiente.userChoice;
-  instalacionPendiente = null;
-  document.getElementById('btn-instalar').style.display = 'none';
+  const estado = document.getElementById('instalar-status');
+  if(ventanaInstalada){
+    if(estado) estado.textContent = 'Ventana ya está instalada en este celular.';
+    return;
+  }
+  if(instalacionPendiente){
+    instalacionPendiente.prompt();
+    const eleccion = await instalacionPendiente.userChoice;
+    instalacionPendiente = null;
+    if(estado) estado.textContent = eleccion.outcome === 'accepted'
+      ? 'Instalando Ventana…'
+      : 'Puedes instalarla cuando quieras con este botón.';
+    actualizarBotonesInstalar();
+    return;
+  }
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const mensaje = esIOS
+    ? 'En iPhone: toca Compartir y luego “Añadir a pantalla de inicio”.'
+    : 'En Android: toca los tres puntos de Chrome y elige “Instalar app” o “Añadir a pantalla de inicio”.';
+  if(estado) estado.textContent = mensaje;
+  showToast(mensaje);
 }
+actualizarBotonesInstalar();
 
 // Los oninput/onchange en línea buscan estas funciones en window; sin exponerlas
 // el recálculo al escribir no se ejecuta (script tipo module).
